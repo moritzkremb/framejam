@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- Paper Lab style preview: why ice floats. One continuous shot; everything builds on the paper stage. -->
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=block" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --paper: #f2edda; --paper-hi: #f7f3e6; --grid: rgba(173, 158, 121, 0.2); --ink: #1f2a33; --muted: #7a7260;
+        --mustard: #e9b43c; --teal: #a5d1c8; --ocean: #3a78a0; --leaf: #7ea37a; --wood: #c8a46e; --wood-top: #ddc08c; --navy: #26335c; --coral: #c2563f;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); color: var(--ink); font-family: "IBM Plex Mono", monospace; font-weight: 500; }
+      .paper { position: absolute; inset: 0; background-color: var(--paper);
+        background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 40px 40px; }
+      .frame { position: absolute; left: 24px; top: 24px; right: 24px; bottom: 24px; border: 3px solid var(--ink); border-radius: 26px; }
+      .abs { position: absolute; }
+      .step { left: 84px; top: 82px; font-size: 30px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+      .dots { right: 84px; top: 84px; display: flex; gap: 18px; }
+      .dots i { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--ink); display: block; }
+      .dots i.done { background: var(--ink); }
+      .dots i.now { background: var(--mustard); border-color: var(--mustard); }
+      .title { left: 0; right: 0; top: 160px; text-align: center; font-family: "Outfit", sans-serif; font-weight: 700; font-size: 88px; letter-spacing: -0.02em; }
+      .tag { position: absolute; padding: 10px 22px; border: 3px solid var(--ink); border-radius: 14px; background: var(--paper-hi); font-size: 32px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
+      .tag.hi { border-color: var(--mustard); }
+      .note { font-size: 28px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="paper-lab" data-start="0" data-duration="9" data-width="1920" data-height="1080">
+      <div id="stage" class="clip" data-start="0" data-duration="9" data-track-index="0">
+        <div class="paper"></div>
+        <div class="frame"></div>
+        <div id="step" class="abs step">Step 02/05 · The density</div>
+        <div class="abs dots"><i class="done"></i><i class="now"></i><i></i><i></i><i></i></div>
+        <div id="title" class="abs title">Why Does Ice Float?</div>
+
+        <svg class="abs" style="left: 0; top: 0" width="1920" height="1080" viewBox="0 0 1920 1080">
+          <g id="rail">
+            <path d="M 300 760 L 340 730 L 1660 730 L 1620 760 Z" fill="#ddc08c" stroke="#1f2a33" stroke-width="3" stroke-linejoin="round" />
+            <path d="M 300 760 H 1620 V 806 H 300 Z" fill="#c8a46e" stroke="#1f2a33" stroke-width="3" stroke-linejoin="round" />
+            <path d="M 1620 760 L 1660 730 V 776 L 1620 806 Z" fill="#b28d57" stroke="#1f2a33" stroke-width="3" stroke-linejoin="round" />
+            <path d="M 480 760 v 12 M 700 760 v 12 M 920 760 v 12 M 1140 760 v 12 M 1360 760 v 12" stroke="#1f2a33" stroke-width="2" />
+          </g>
+          <g id="beaker">
+            <rect id="water" x="763" y="452" width="394" height="292" fill="#a5d1c8" opacity="0.85" />
+            <path id="glass" d="M 760 360 V 732 Q 760 746 774 746 H 1146 Q 1160 746 1160 732 V 360" fill="none" stroke="#1f2a33" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" />
+            <path d="M 740 360 H 780 M 1140 360 H 1180" stroke="#1f2a33" stroke-width="5" stroke-linecap="round" />
+          </g>
+          <line id="surface" x1="763" y1="452" x2="1157" y2="452" stroke="#3a78a0" stroke-width="3" stroke-dasharray="10 8" />
+          <g id="ice">
+            <rect x="880" y="434" width="160" height="200" rx="14" fill="#eef6f8" stroke="#1f2a33" stroke-width="4" />
+            <path d="M 902 456 l 30 0 M 902 472 l 16 0" stroke="#bcd9e0" stroke-width="6" stroke-linecap="round" />
+          </g>
+          <path id="lead1" d="M 1040 520 L 1290 430" fill="none" stroke="#1f2a33" stroke-width="2.5" pathLength="1" />
+          <circle id="dot1" cx="1040" cy="520" r="6" fill="#1f2a33" />
+          <path id="lead2" d="M 800 640 L 600 560" fill="none" stroke="#1f2a33" stroke-width="2.5" pathLength="1" />
+          <circle id="dot2" cx="800" cy="640" r="6" fill="#1f2a33" />
+          <path id="brk" d="M 1052 434 h 16 v 18 h -16" fill="none" stroke="#e9b43c" stroke-width="4" stroke-linecap="round" pathLength="1" />
+          <path id="lead3" d="M 1068 443 L 1290 503" fill="none" stroke="#e9b43c" stroke-width="2.5" pathLength="1" />
+        </svg>
+
+        <div id="t-ice" class="tag" style="left: 1290px; top: 395px">Ice · 0.92 <span style="text-transform: none">g/cm³</span></div>
+        <div id="t-water" class="tag" style="left: 300px; top: 525px">Water · 1.00 <span style="text-transform: none">g/cm³</span></div>
+        <div id="t-top" class="tag hi" style="left: 1290px; top: 480px">≈ <span id="pct">0</span>% stays above</div>
+        <div id="t-note" class="abs note" style="left: 84px; top: 930px">Lighter than the water it pushes aside</div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      (() => {
+        function build() {
+          const tl = gsap.timeline({ paused: true });
+          const up = (sel, t, d = 0.5) => tl.fromTo(sel, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: d, ease: "power2.out" }, t);
+          const pop = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.8)", transformOrigin: "50% 50%" }, t);
+          const draw = (sel, t, d = 0.5) => tl.fromTo(sel, { strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: d, ease: "power2.inOut" }, t);
+
+          tl.set("#title", { opacity: 1 }, 0);
+          up("#rail", 0.2, 0.6);
+          draw("#glass", 0.5, 0.8);
+          tl.fromTo("#water", { scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 1.0, ease: "power2.out" }, 1.1);
+          tl.fromTo("#surface", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 2.0);
+          tl.to("#title", { opacity: 0, y: -20, duration: 0.4, ease: "power2.in" }, 2.2);
+          tl.fromTo("#ice", { opacity: 0, y: -260 }, { opacity: 1, y: 0, duration: 0.9, ease: "back.out(1.4)" }, 2.4);
+          tl.to("#ice", { y: 6, duration: 0.6, yoyo: true, repeat: 1, ease: "sine.inOut" }, 3.3);
+          tl.fromTo("#dot1", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 3.6);
+          draw("#lead1", 3.6, 0.4);
+          pop("#t-ice", 3.9);
+          tl.fromTo("#dot2", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 4.6);
+          draw("#lead2", 4.6, 0.4);
+          pop("#t-water", 4.9);
+          draw("#brk", 5.6, 0.3);
+          draw("#lead3", 5.8, 0.3);
+          pop("#t-top", 6.0);
+          const o = { v: 0 };
+          tl.fromTo(o, { v: 0 }, { v: 9, duration: 0.8, ease: "power2.out", onUpdate: () => (document.getElementById("pct").textContent = Math.round(o.v)) }, 6.0);
+          up("#t-note", 6.6);
+          window.__timelines["paper-lab"] = tl;
+        }
+        build();
+      })();
+    </script>
+  </body>
+</html>

@@ -30,7 +30,7 @@ The voice is the clock: record or generate it first, measure when every word is 
 Burned-in by default (most viewers watch muted): one short chunk at a time, bottom centre, in the video's card style, ≤ 2 lines. They come from the script text, timed by the transcript, so spelling is always right. Turn them off only if the user asks.
 
 ## Music (optional)
-- Default: a quiet bed under the voice, ducked ~8 dB while the voice speaks (`mix.py` does it). Or none: a clean voice with effects works.
+- Default: a quiet bed under the voice, ducked ~8 dB while the voice speaks (`mix.py` does it). Or none: a clean voice with effects works. For a steady documentary bed that sits about 4 dB under the voice, set `"duck": "light"` (~3 dB dips) or `"none"` in the music block.
 - **Free:** YouTube Audio Library or another royalty-free library (check the licence allows your use), or a local generator (ACE-Step runs on a Mac/GPU; MusicGen), or a simple synthesized bed (a few chords in numpy).
 - **Paid:** ElevenLabs Music, Suno, Udio (generate an instrumental to the video's mood and length).
 - Never use commercial songs. Note the source and licence in BRIEF.md.
@@ -42,4 +42,4 @@ Burned-in by default (most viewers watch muted): one short chunk at a time, bott
 - One sound per visual event at most, quieter than you think (-14 to -20 dB). A pop for things appearing, a whoosh for wipes and fast moves, a tick for counters, a ding or sparkle for the payoff, a thud for a stamp or "no".
 
 ## Mix (`scripts/mix.py`)
-Voice at full level, effects on their cues, music ducked, loudness normalized to -16 LUFS (fine for YouTube, X, Instagram). Output `assets/soundtrack.wav`, which the composition plays from 0 to the end.
+Voice at full level, effects on their cues, music ducked, loudness normalized to -16 LUFS (fine for YouTube, X, Instagram; `"loudness": -14` in script.json for a louder mix). Output `assets/soundtrack.wav`, which the composition plays from 0 to the end.

@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """The soundtrack: voice on its scene clock + sound effects on cues + music ducked under the voice.
 
-    python scripts/mix.py                     # -> assets/soundtrack.wav (48 kHz stereo, -16 LUFS)
+    python scripts/mix.py                     # -> assets/soundtrack.wav (48 kHz stereo, -16 LUFS by default)
 
 Reads assets/timing.json (run build_timing.py first) and, from script.json:
   "sfx":   [{"at": "c_blue", "sound": "pop", "offset": -0.05, "gain": -14}, ...]
            at = a cue name or seconds; sound = a file in assets/sfx/ (without .wav) or a path
   "scene_sfx": "whoosh"            optional sound at every scene change (0.3 s before it)
-  "music": {"file": "assets/music.mp3", "db": -20, "start": 0}   optional; loops if short, fades out at the end
-The music dips ~8 dB whenever the voice speaks. Needs ffmpeg.
+  "music": {"file": "assets/music.mp3", "db": -20, "start": 0, "duck": "light"}   optional; loops if short, fades out at the end
+  "loudness": -14                  optional target in LUFS (default -16)
+The music dips ~8 dB whenever the voice speaks ("duck": "light" dips ~3 dB, "none" not at all). Needs ffmpeg.
 """
 import json
 import subprocess
@@ -62,15 +63,21 @@ def main():
         filters.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=start={music.get('start', 0)},"
                        f"asetpts=PTS-STARTPTS,volume={music.get('db', -20)}dB,afade=t=in:d=1.5,"
                        f"afade=t=out:st={max(total - 3, 0):.2f}:d=3[mus]")
-        filters.append("[vo]asplit[vo1][vokey]")
-        filters.append("[mus][vokey]sidechaincompress=threshold=0.02:ratio=5:attack=30:release=500[duck]")
-        bed = ["[duck]"]
-        vo_out = "[vo1]"
+        duck = music.get("duck", "normal")
+        if duck == "none":
+            bed = ["[mus]"]
+            vo_out = "[vo]"
+        else:
+            ratio = 2 if duck == "light" else 5
+            filters.append("[vo]asplit[vo1][vokey]")
+            filters.append(f"[mus][vokey]sidechaincompress=threshold=0.02:ratio={ratio}:attack=30:release=500[duck]")
+            bed = ["[duck]"]
+            vo_out = "[vo1]"
     else:
         vo_out = "[vo]"
     mix_in = [vo_out] + bed + fx_labels
     filters.append(f"{''.join(mix_in)}amix=inputs={len(mix_in)}:normalize=0,"
-                   f"atrim=end={total:.3f},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[out]")
+                   f"atrim=end={total:.3f},loudnorm=I={script.get('loudness', -16)}:TP=-1.5:LRA=11,aresample=48000[out]")
 
     out = ROOT / "assets" / "soundtrack.wav"
     cmd = ["ffmpeg", "-y", "-loglevel", "error"] + inputs + ["-filter_complex", ";".join(filters), "-map", "[out]",

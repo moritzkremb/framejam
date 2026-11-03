@@ -3,7 +3,7 @@
   "name": "Explainer",
   "tagline": "A topic, article or script goes in, a narrated animated explainer comes out.",
   "description": "A 1–3 minute faceless explainer: a voiceover walks through one idea while drawings, diagrams, big words and numbers appear exactly as they're named. It's for creators, teachers and teams who want to explain something clearly without filming anything. What makes it good: a sharp hook, one idea per scene, and every picture landing on its word.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minAppVersion": "0.6.0",
   "creator": { "id": "moritz", "name": "Moritz Kremb", "url": "https://x.com/promptwarrior" },
   "license": "MIT",
@@ -23,6 +23,16 @@
     { "name": "Background music", "where": "service", "cost": "free tier", "optional": true, "examples": ["YouTube Audio Library", "ElevenLabs Music", "Suno"] }
   ],
   "styles": "all",
+  "featuredStyles": [
+    {
+      "id": "paper-lab",
+      "note": "Grid paper, one continuous stage: a cream grid card in a rounded ink frame stays put while each scene's props build on and clear in place. Chapter labels become a mono step label top left (STEP 01/03 · THE LIGHT) with progress dots top right; text sits in uppercase mono pills on leader lines instead of captions, and numbers get mustard brackets. Copy `script` into script.json and `theme` into the template's :root (fetch Outfit 600/700 and IBM Plex Mono 500/600). A British narrator and a warm, beatless music bed suit it.",
+      "settings": {
+        "theme": { "paper": "#f2edda", "card": "#f7f3e6", "ink": "#1f2a33", "accent": "#e9b43c", "display": "Outfit", "body": "IBM Plex Mono" },
+        "script": { "captions": false, "scene_change": "none", "scene_sfx": null, "loudness": -14, "music": { "db": -14, "duck": "light" } }
+      }
+    }
+  ],
   "steps": [
     "Turn the topic into one clear idea and a short script",
     "Plan one picture per scene and review them as a storyboard",

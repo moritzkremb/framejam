@@ -28,7 +28,7 @@ Re-run from `build_timing.py` after any voice change, from `mix.py` after sound 
 - Edit `scripts/index.template.html`, never `index.html` (it's generated).
 - `#root` carries `data-composition-id="main"`, `data-duration="{{TOTAL}}"`, 1920×1080.
 - One `<section class="scene clip" data-start="{{start:<id>}}" data-duration="{{dur:<id>}}" data-track-index="1">` per scene. Each has its own ground (`.paperbg`) as its first child, so no scene ever shows through to an empty body.
-- `{{WIPES}}` becomes one short wipe clip per scene change; captions are built from `T.captions` into `#caps`; the soundtrack is an `<audio>` clip from 0 to the end.
+- `{{WIPES}}` becomes one short wipe clip per scene change; captions are built from `T.captions` into `#caps`; the soundtrack is an `<audio>` clip from 0 to the end. In script.json, `"scene_change": "none"` drops the wipes (one continuous stage) and `"captions": false` leaves `T.captions` empty.
 - In the script: `T` = timing.json, `C` = cues, `S[id]` = a scene's `start`, `dur`, `vo`. Place everything with `C.<cue>` (minus ~0.1–0.3 s so it lands with the word) or `S[id].start + x` for scene furniture (chapter labels).
 - Helpers: `rise`, `pop`, `draw` (paths need `pathLength="1"`), `title`, `shake`, plus line boil and wipes. Add your own next to them (count-up, walk cycle, blink).
 - The timeline is registered as `window.__timelines["main"]` after `document.fonts.ready`.

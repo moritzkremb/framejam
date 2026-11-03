@@ -26,7 +26,7 @@ whatever your project already uses. The hard part is everything around it. Descr
 "the thing at around three seconds should be bigger" is a terrible way to give feedback. FrameJam is a plugin for
 Claude, ChatGPT and Cursor, with a small app that sits next to your agent, and it handles both.
 
-**Pick a style instead of describing one.** Name one of 30 example videos when you ask for a video, or type
+**Pick a style instead of describing one.** Name one of 31 example videos when you ask for a video, or type
 `/framejam:style` to choose on a page. Your agent gets the look:
 palette, textures, fonts, easing, transitions, text animations and pacing, and builds whatever your video is about in
 it.
@@ -368,13 +368,13 @@ agent's conversation. The cloud's own code isn't part of this repo.
 </tr>
 </table>
 
-FrameJam ships with 30 styles:
+FrameJam ships with 31 styles:
 
 **Neon Terminal**, **Noir Quote**, **Navy Teal**, **Mono Plex**, **Paper Marker**, **Bauhaus Grid** (1:1),
 **Dot Matrix**, **Red Band Title**, **Midnight Glow**, **Cream Serif**, **Airy UI**,
 **Dot Field**, **Blueprint**, **Topo Credits**, **Parchment Epic**, **Case File**, **Ink Wash**,
 **Acid Chrome**, **Soft Outline**, **Split Flap**, **Label Collage**, **Cyanotype Mac**, **Doodle Mascot**,
-**Synthwave Grid**, **Pop Zine**, **UI Microstudy**, **Motion Principles**, **Dither Serif**, **Color Wipe** and
+**Synthwave Grid**, **Pop Zine**, **UI Microstudy**, **Motion Principles**, **Dither Serif**, **Color Wipe**, **Paper Lab** and
 **Storybook Lantern**. Want a style that isn't here? Ask for it in the
 [FrameJam Discord](https://discord.gg/7bW9tP2ySK).
 

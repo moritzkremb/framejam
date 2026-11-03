@@ -24,7 +24,7 @@ Reference build: **"AI video under the hood"** (2:54, 16:9): eleven scenes with 
 
 ## What goes in, what comes out
 - **In:** a topic, article, notes, transcript or finished script; optionally the user's voice, brand colours and facts that must appear.
-- **Out:** a 16:9 1080p mp4 (60 s–3 min; vertical 9:16 if asked), voiceover, burned-in captions, optional music, sound effects, -16 LUFS. Plus the project that re-renders it. Reviewed and approved in FrameJam.
+- **Out:** a 16:9 1080p mp4 (60 s–3 min; vertical 9:16 if asked), voiceover, burned-in captions (`"captions": false` in script.json turns them off), optional music, sound effects, -16 LUFS (`"loudness"` changes it). Plus the project that re-renders it. Reviewed and approved in FrameJam.
 
 ## Defaults (the user's request overrides any of them)
 
@@ -33,7 +33,7 @@ Work these out from the request and the files. Where nothing is said, use the de
 - **Length and format:** default ~90 s, 16:9. ≤ 2:20 for X. 9:16 only when it's for Reels/Shorts/TikTok.
 - **Script:** written by you from the source (default), or the user's script kept word for word, or restructured. Ask once if they pasted one.
 - **Voice:** the user's own recording, Kokoro (free, local, default), or a paid voice (OpenAI with tone instructions, ElevenLabs) only with their OK. See `references/sound.md`.
-- **Style:** Use the style picked for this video, if any (from `wait_for_pick`, or `get_preset` when the user names one). The style sets the whole look (palette, fonts, ground, texture, motion feel): apply it to the template's `:root`, fonts and card styles, or to the project's own theme. No style: use the template's paper-and-ink look, or offer a few styles from `list_presets` that fit the topic.
+- **Style:** Use the style picked for this video, if any (from `wait_for_pick`, or `get_preset` when the user names one). The style sets the whole look (palette, fonts, ground, texture, motion feel): apply it to the template's `:root`, fonts and card styles, or to the project's own theme. No style: use the template's paper-and-ink look, or offer a few styles from `list_presets` that fit the topic. One style is made for this playbook (Paper Lab): when it's picked, `get_playbook` returns it as `styleForThisPlaybook`, with `script` settings for script.json and `theme` values for the template's `:root`.
 - **Tool:** an existing project keeps its tool (Remotion, Motion Canvas, Manim, ffmpeg edits…); follow `references/other-tools.md` and never convert it. A new project uses Hyperframes (`references/hyperframes.md`). If the Hyperframes agent skills are installed, use them for composition details.
 - **Music:** none, a free library track, or generated (paid) with their OK.
 - **Machine:** Node 20+ (for `npx hyperframes`), Python 3 with numpy, ffmpeg; whisper.cpp for word timing (optional but recommended, free).

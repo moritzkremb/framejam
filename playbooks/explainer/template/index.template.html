@@ -184,7 +184,7 @@
           for (let k = 0, t = 0; t < T.total; k++, t += 0.125) tl.set("#turb", { attr: { seed: (k % 4) + 1 } }, t);
 
           // wipes at scene changes
-          T.scenes.slice(1).forEach((s, i) => tl.fromTo("#wb" + (i + 1), { x: -2640 }, { x: 1940, duration: 0.7, ease: "power2.inOut" }, s.start - 0.35));
+          if (T.wipes) T.scenes.slice(1).forEach((s, i) => tl.fromTo("#wb" + (i + 1), { x: -2640 }, { x: 1940, duration: 0.7, ease: "power2.inOut" }, s.start - 0.35));
 
           // captions on/off
           T.captions.forEach((c, i) => { tl.set("#cap-" + i, { opacity: 1 }, c.t0); tl.set("#cap-" + i, { opacity: 0 }, c.t1); });

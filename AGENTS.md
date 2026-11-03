@@ -10,7 +10,7 @@ server plus a React UI, with no account and no upload: projects are JSON files i
 
 The core of the app, and what every change should be judged against:
 
-- **Styles.** 30 built-in style presets with example videos. A style is a look, not a starting video: the user
+- **Styles.** 31 built-in style presets with example videos. A style is a look, not a starting video: the user
   names one (or picks it on a page) and the agent builds that subject in the style's palette, textures, fonts, motion
   and pacing, bending them where needed. Nothing is selected ahead of time; a pick is saved on the project. The `guide` holds look rules that work for any subject; `example` says what the preview shows so agents
   don't copy that scene. Users can add their own.
@@ -117,7 +117,7 @@ it. The only step the user has to do is `npm publish`, because it needs their 2F
  (`../framejam-site/public/playbooks/<id>/`). Users' own playbooks go in `~/.framejam/playbooks/`. Every playbook has
  `minAppVersion` (the first app version that can use it). Playbooks also reach users through the signed catalog (see
  "The catalog" below).
-- `presets/`: the 30 built-in styles (`style.json`, checked by `validateStyle` in `src/core/presets.ts`, plus
+- `presets/`: the 31 built-in styles (`style.json`, checked by `validateStyle` in `src/core/presets.ts`, plus
   `composition/` and `poster.jpg`). Their `preview.mp4` files aren't in the npm package; the app streams them from
   `framejam.ai/presets/<id>/preview.mp4`, which the website serves from `../framejam-site/public/presets`. Every style
   has `version` and `minAppVersion` and also reaches users through the catalog.

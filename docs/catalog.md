@@ -132,7 +132,7 @@ and a `FRAMEJAM_CATALOG_URL` pointing at the folder served over http.
 2. Do steps A and B, then step C: the first catalog has every playbook, all with `minAppVersion` 0.6.0. Run
    `--verify-remote`.
 3. Test a packed build: `npm run build && npm pack`, install the tarball into a temp folder, and start it with a
-   throwaway `FRAMEJAM_HOME` and `FRAMEJAM_CATALOG_URL` set. It should show 18 playbooks and 30 styles, with the
+   throwaway `FRAMEJAM_HOME` and `FRAMEJAM_CATALOG_URL` set. It should show 18 playbooks and 31 styles, with the
    three catalog-only playbooks downloaded and the rest seeded from the bundled copies. Turn the network off and start
    it again: it should still show them all.
 4. Release 0.6.0 with the one-line command in `AGENTS.md`. The Anthropic directory reviewer sees the updated

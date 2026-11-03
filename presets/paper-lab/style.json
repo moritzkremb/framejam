@@ -1,0 +1,67 @@
+{
+  "id": "paper-lab",
+  "name": "Paper Lab",
+  "version": "1.0.0",
+  "minAppVersion": "0.6.0",
+  "tagline": "Flat outlined props on cream grid paper, labelled with mono pills and leader lines, in one continuous shot.",
+  "description": "A calm, measured look: a cream grid-paper card inside a thin rounded ink frame, a step label top left with progress dots top right, flat props with thin dark outlines in a muted palette, uppercase mono pills joined to things by leader lines, mustard brackets for measurements and numbers that roll up. One stage, no cuts. The preview explains why ice floats.",
+  "mood": ["curious", "warm", "clear", "calm"],
+  "pacing": "medium",
+  "format": "16:9",
+  "width": 1920,
+  "height": 1080,
+  "durationSeconds": 9,
+  "palette": {
+    "background": "#f2edda",
+    "pill": "#f7f3e6",
+    "grid": "rgba(173,158,121,0.2)",
+    "ink": "#1f2a33",
+    "muted": "#7a7260",
+    "highlight": "#e9b43c",
+    "water": "#a5d1c8",
+    "blue": "#3a78a0",
+    "sage": "#7ea37a",
+    "wood": "#c8a46e",
+    "navy": "#26335c",
+    "warning": "#c2563f"
+  },
+  "fonts": {
+    "display": {
+      "family": "Outfit",
+      "weights": [600, 700],
+      "source": "Google Fonts",
+      "usage": "Titles and big numbers 80-120px, title case, ink, tracking -0.02em"
+    },
+    "mono": {
+      "family": "IBM Plex Mono",
+      "weights": [500, 600],
+      "source": "Google Fonts",
+      "usage": "Step label 30px 600 uppercase; pills 30-34px 600 uppercase (units stay lowercase); notes 28px muted uppercase"
+    }
+  },
+  "easing": {
+    "build": "power2.out",
+    "draw": "power2.inOut",
+    "pill": "back.out(1.8)",
+    "drop": "back.out(1.4)",
+    "idle": "sine.inOut"
+  },
+  "transitions": [
+    "no cuts: one paper stage; props build on, slide, swap or fade out in place",
+    "sections change by updating the step label and advancing the progress dot",
+    "objects drop or rise in with a small overshoot; lines draw on with dashoffset"
+  ],
+  "textAnimations": [
+    "pills pop in (scale 0.9 to 1, back.out) right after their leader line draws",
+    "numbers roll up in mono or Outfit",
+    "the step label swaps with a 20px fade up",
+    "the key pill gets a mustard border, every other pill stays ink"
+  ],
+  "rhythm": {
+    "averageShotSeconds": 2.5,
+    "notes": "One continuous shot; a new prop or label every 1.5-3s. Let each pill settle before the next one lands."
+  },
+  "tags": ["explainer", "education", "diagram", "numbers", "paper", "light"],
+  "guide": "- Look only: build the user's own subject in this visual language; don't reuse the example's scene.\n- Stage: cream #f2edda with a 40px grid (1px lines in rgba(173,158,121,0.2)), inside a 3px ink #1f2a33 frame with 26px corners, inset 24px. Keep the same stage the whole time; no cuts and no camera moves beyond a very slow push.\n- Header: a label top left in IBM Plex Mono 600, 30px, uppercase (STEP 03/10 · WHERE TO PUT IT, or a product or section name); progress dots top right (22px, 3px ink ring; done = filled ink, current = mustard #e9b43c, upcoming = outlined).\n- Props: flat shapes with 3-5px ink outlines and round joins, filled with the muted palette (wood #c8a46e, water #a5d1c8, blue #3a78a0, sage #7ea37a, navy #26335c, mustard). Ground things on a simple shelf, rail or baseline. No gradients, glow, photos or drop shadows.\n- Labels: uppercase mono pills (3px ink border, 14px radius, fill #f7f3e6) joined to their object by a 2.5px leader line with a dot at the object end. Give the one key fact a mustard border. Show measurements with mustard brackets and tick marks, plus small muted notes such as TO SCALE.\n- Titles and big numbers in Outfit 700, ink, title case; numbers count up as they appear.\n- Text sits on the stage as pills and titles; if the video needs captions, use a single pill-style card at the bottom rather than a separate caption band.\n- Motion: build-ons with power2.out, lines draw with pathLength=1 and dashoffset 1 to 0, pills pop with back.out(1.8), objects drop in with back.out(1.4) and settle with a tiny sine bob.\n- Avoid dark grounds, neon, glow, heavy textures and fast cuts.",
+  "example": "The preview explains why ice floats: a beaker on a wooden rail fills with water, an ice cube drops in and settles, pills label ice at 0.92 g/cm³ and water at 1.00 g/cm³, and a mustard bracket shows about 9% stays above the surface. Don't copy this scene unless asked."
+}
