@@ -114,7 +114,9 @@ it. The only step the user has to do is `npm publish`, because it needs their 2F
 - `playbooks/`: the built-in playbooks, one folder each: `playbook.json` (schema in `src/shared/types.ts`, checked by
  `validatePlaybook` in `src/shared/playbooks.ts`), `SKILL.md` (the method), optional `references/`, `scripts/`,
  `engine/` or `template/`, and `poster.jpg`. Like styles, their `preview.mp4` lives only on the website
- (`../framejam-site/public/playbooks/<id>/`). Users' own playbooks go in `~/.framejam/playbooks/`. Every playbook has
+ (`../framejam-site/public/playbooks/<id>/`). When a playbook is built from an original reference video (its
+ `inspiredBy`), the playbook page shows that original: `preview.mp4` is a 10–12 s clip of it (720×1280, 30 fps,
+ H.264 ~2 Mbps, AAC) and `poster.jpg` a frame of it, never our own test render. Users' own playbooks go in `~/.framejam/playbooks/`. Every playbook has
  `minAppVersion` (the first app version that can use it). Playbooks also reach users through the signed catalog (see
  "The catalog" below).
 - `presets/`: the 31 built-in styles (`style.json`, checked by `validateStyle` in `src/core/presets.ts`, plus
