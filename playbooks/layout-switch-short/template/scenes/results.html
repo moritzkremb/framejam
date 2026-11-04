@@ -1,0 +1,29 @@
+<!-- A result card: a header, then rows that tick a check one after another. Use only for real results the speaker
+     shows or describes; mark it illustrative in the plan otherwise. params: title, sub (small label above the title),
+     rows [text] (3-7), at (first row, default S+0.4), gap (s between rows, default 0.2) or ats [t per row]. -->
+<div class="sr-card" style="position:absolute;left:150px;top:210px;width:780px;border-radius:30px;background:var(--card);box-shadow:0 40px 80px -30px rgba(40,24,10,.4),0 0 0 1.5px rgba(0,0,0,.05);overflow:hidden">
+  <div style="display:flex;align-items:center;gap:22px;padding:30px 36px;border-bottom:2px solid rgba(0,0,0,.06)">
+    <div class="sr-ico" style="flex:none"></div>
+    <div style="flex:1;min-width:0">
+      <div class="sr-sub" style="font-family:var(--label-font);font-size:22px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);opacity:.55"></div>
+      <div class="sr-title" style="font-weight:800;font-size:44px;letter-spacing:-.02em;color:var(--ink);white-space:nowrap"></div>
+    </div>
+  </div>
+  <div class="sr-rows" style="padding:10px 0"></div>
+</div>
+<script>
+  const rows = P.rows || [], at = P.at ?? S + 0.4, gap = P.gap ?? 0.2;
+  q(".sr-ico")[0].innerHTML = FJ.trophy(64);
+  q(".sr-sub")[0].textContent = P.sub || "";
+  q(".sr-title")[0].textContent = P.title || "";
+  const host = q(".sr-rows")[0];
+  FJ.fromTo(q(".sr-card")[0], { y: 120, opacity: 0, scale: 0.94 }, { y: 0, opacity: 1, scale: 1, duration: 0.38, ease: "back.out(1.5)" }, S + 0.02);
+  rows.forEach((text, i) => {
+    const r = FJ.make(host, `<div style="display:flex;align-items:center;gap:22px;padding:14px 36px;font-size:34px;font-weight:600;color:var(--ink)">
+      <span style="font-family:var(--label-font);font-size:24px;opacity:.5;width:44px">${String(i + 1).padStart(2, "0")}</span>
+      <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${text}</span><span class="sr-ck">${FJ.check(44)}</span></div>`);
+    const t = P.ats ? P.ats[i] : at + i * gap;
+    FJ.fromTo(r, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.22, ease: "power2.out" }, t);
+    FJ.pop(r.querySelector(".sr-ck"), t + 0.12, { from: 0.2, d: 0.26 });
+  });
+</script>

@@ -1,0 +1,35 @@
+<!-- The mascot gives an answer: loading dots, then the answer card. params: kind "plain" | "bad" | "good",
+     at (when the answer lands, default S+0.6), lines (2-3 short text lines, optional; default grey bars). -->
+<div class="sa-wrap" style="position:absolute;left:0;top:300px;width:1080px;height:360px">
+  <div class="sa-bot" style="position:absolute;left:150px;top:110px"></div>
+  <div class="sa-card" style="position:absolute;left:400px;top:70px;width:520px;height:220px;border-radius:32px;background:var(--card);box-shadow:0 30px 60px -24px rgba(40,24,10,.35),0 0 0 1.5px rgba(0,0,0,.04)">
+    <div class="sa-dots" style="position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:16px">
+      <i style="width:18px;height:18px;border-radius:50%;background:#c9c2b8;display:block"></i><i style="width:18px;height:18px;border-radius:50%;background:#c9c2b8;display:block"></i><i style="width:18px;height:18px;border-radius:50%;background:#c9c2b8;display:block"></i>
+    </div>
+    <div class="sa-lines" style="position:absolute;left:46px;top:58px;right:46px;opacity:0"></div>
+  </div>
+  <div class="sa-badge" style="position:absolute;left:870px;top:40px;width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:44px;color:#fff;opacity:0"></div>
+</div>
+<script>
+  const kind = P.kind || "plain", at = P.at ?? S + 0.6;
+  const bot = q(".sa-bot")[0], card = q(".sa-card")[0], lines = q(".sa-lines")[0], badge = q(".sa-badge")[0];
+  bot.innerHTML = FJ.bot(170);
+  const tint = { bad: "#E5484D", good: "var(--accent2)", plain: "var(--card)" }[kind];
+  const ink = kind === "plain" ? "var(--ink)" : "#fff";
+  (P.lines || [null, null]).forEach((t, i) => FJ.make(lines, t
+    ? `<div style="font-weight:700;font-size:40px;line-height:1.25;color:${ink};white-space:nowrap">${t}</div>`
+    : `<div style="height:22px;margin:0 0 22px;border-radius:11px;width:${i ? 62 : 100}%;background:${kind === "plain" ? "#ddd6cc" : "rgba(255,255,255,.75)"}"></div>`));
+  FJ.pop(bot, S + 0.02, { from: 0.5, y: 30 });
+  FJ.bob(bot, S + 0.4, E, 8, 1.2);
+  FJ.pop(card, S + 0.12, { from: 0.6, y: 20 });
+  FJ.fromTo(q(".sa-dots i"), { opacity: 0.3 }, { opacity: 1, duration: 0.25, yoyo: true, repeat: 3, stagger: 0.12 }, S + 0.2);
+  tl.to(q(".sa-dots")[0], { opacity: 0, duration: 0.1 }, at - 0.05);
+  tl.to(card, { backgroundColor: tint, duration: 0.15 }, at);
+  FJ.fromTo(lines, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.2 }, at);
+  FJ.hop(card, at, 14);
+  if (kind !== "plain") {
+    badge.textContent = kind === "bad" ? "!" : "\u2605";
+    badge.style.background = kind === "bad" ? "#B42318" : "var(--accent2)";
+    FJ.pop(badge, at + 0.1, { from: 0.2, rot: -30 });
+  }
+</script>

@@ -3,13 +3,18 @@
 
 edit.json lists the beats of the edited talking-head video. Each beat picks one layout:
 
+  split     the top half (0-960) shows a scene or a visual on the background, the speaker below (960-1920)
+  scene     an animated scene fills the whole frame, no speaker; the caption sits under it
   speaker   the speaker fills the frame ("zoom": 1.0 wide, 1.12-1.18 punched in; "punches" re-frame inside the beat)
-  split     a visual on top (0-960) in a rounded card on the animated background, the speaker below (960-1920)
   visual    the visual in a big card on the background, the speaker cut out in front ("cutout": transparent webm)
   full      the visual fills the whole frame edge to edge, the speaker cut out in front at the bottom ("cutout")
   roadmap   split, with the step list on top; "step": n moves the highlight to step n, "step": 0 shows them all
   title     split, with the hook title on top (on screen from the first frame)
   words     split, with one to three big words on top that land as they are spoken
+
+A scene is {"scene": "scenes/<name>.html", "params": {...}} on a split or scene beat: an HTML + GSAP snippet laid
+out on a 1080x960 stage (keep content inside stage y 200-880), see scenes/README.md. In split the stage is the top
+half; in scene it sits higher in the frame and slightly larger. "sceneScale" / "sceneTop" override that.
 
 A visual is {"src": ...} (image or video) or {"gallery": [src, ...]} (2-3 images fanned out, landing at "at").
 Optional per visual: "label" (small chip on the card), "focus" (zooms inside the card at given times), "motion"
@@ -23,30 +28,40 @@ from pathlib import Path
 
 W, H, SEAM = 1080, 1920, 960
 DEFAULT_THEME = {
-    "base": "#EEE6DA",
-    "blobs": ["#FF7A59", "#4FD8B0", "#7D8CFF", "#FFB0D0"],
-    "grain": 1.0,
-    "ink": "#121317",
-    "accent": "#FFDD3C",
-    "accentInk": "#121317",
+    "base": "#F4EEE5",
+    "blobs": [],
+    "glow": "#FFD9B0",
+    "rings": 0.5,
+    "grid": 0.35,
+    "grain": 0,
+    "ink": "#2B2521",
+    "accent": "#DE6F48",
+    "accent2": "#EDB13B",
+    "accentInk": "#FFFFFF",
     "onInk": "#FFFFFF",
     "card": "#FFFFFF",
-    "radius": 30,
+    "radius": 26,
     "stepBg": "rgba(255,255,255,0.62)",
-    "captionBg": "rgba(14,15,19,0.92)",
+    "captionBg": "rgba(52,48,45,0.64)",
     "captionText": "#FFFFFF",
     "captionActive": None,
-    "captionSize": 62,
-    "font": "Bricolage Grotesque",
-    "fontFile": "assets/fonts/bricolage-grotesque-latin-wght-normal.woff2",
+    "captionSize": 46,
+    "captionWeight": 700,
+    "captionRadius": 14,
+    "font": "Inter",
+    "fontFile": "assets/fonts/inter.woff2",
     "labelFont": "Geist Mono",
     "labelFontFile": "assets/fonts/geist-mono-latin-wght-normal.woff2",
     "grainFile": "assets/grain.png",
+    "mascot": None,
     "progress": False,
 }
 LEGACY_KEYS = {"text": "ink", "title": "ink", "panelBg": "card"}
 # Caption centre line per layout, in px from the top.
-CAPTION_Y = {"split": SEAM, "roadmap": SEAM, "title": SEAM, "words": SEAM, "speaker": 1410, "visual": 1010, "full": 1040}
+CAPTION_Y = {"split": SEAM, "roadmap": SEAM, "title": SEAM, "words": SEAM, "scene": 1260, "speaker": 1410, "visual": 1010, "full": 1040}
+# Scene stage (1080x960) per layout: top edge and scale. In scene the content zone (stage x 80-1000, y 200-880)
+# lands at about x 35-1045, y 400-1150, above the caption.
+SCENE_STAGE = {"split": (0, 1.0), "scene": (180, 1.1)}
 # Where media cards sit: x, y, w, h. Top ~200 px and the strip around the seam stay free for the platform UI and captions.
 SPLIT_BOX = (60, 205, 960, 690)
 VISUAL_BOX = (40, 225, 1000, 700)
@@ -109,6 +124,23 @@ def fit_font(lines, max_px, width=940, em=0.57):
     return int(min(max_px, width / (em * max(longest, 1))))
 
 
+def load_scene(root, path, bid):
+    """A scene snippet: optional <section data-part="bleed"> (fills the layout area behind the stage), the stage markup,
+    and <script> blocks. "{{id}}" becomes the beat id so the same scene can appear twice."""
+    f = root / path
+    if not f.exists():
+        raise SystemExit(f"Beat {bid}: scene file {path} not found")
+    src = f.read_text().replace("{{id}}", bid)
+    scripts = re.findall(r"<script[^>]*>(.*?)</script>", src, flags=re.S)
+    src = re.sub(r"<script[^>]*>.*?</script>", "", src, flags=re.S)
+    src = re.sub(r"<!--.*?-->", "", src, flags=re.S)
+    m = re.search(r'<section data-part="bleed"[^>]*>(.*?)</section>', src, flags=re.S)
+    bleed = m.group(1) if m else ""
+    if m:
+        src = src[:m.start()] + src[m.end():]
+    return bleed.strip(), src.strip(), "\n".join(s.strip() for s in scripts)
+
+
 def main():
     here = Path(__file__).resolve().parent
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -124,7 +156,8 @@ def main():
         if old in user_theme and new not in user_theme:
             user_theme[new] = user_theme[old]
     theme = {**DEFAULT_THEME, **user_theme}
-    theme["captionActive"] = theme["captionActive"] or theme["accent"]
+    theme["captionActive"] = theme["captionActive"] or theme["captionText"]
+    theme["accent2"] = theme.get("accent2") or theme["accent"]
 
     def mark_js(mid, at, dur):
         """The highlighter sweeps in; the marked text turns from ink to accentInk as it's covered."""
@@ -154,12 +187,35 @@ def main():
     blob_html = "".join(f'<div class="blob" id="blob{i}" style="left:{blob_pos[i][0]}px;top:{blob_pos[i][1]}px;'
                         f'background:radial-gradient(closest-side,{c} 0%,{fade(c, "cc")} 38%,{fade(c, "00")} 100%)"></div>' for i, c in enumerate(blobs))
     grain = f'<div id="grain" style="background-image:url({esc(theme["grainFile"])});opacity:{theme["grain"]}"></div>' if theme["grain"] else ""
-    body.append(f'<div id="bg" data-layout-allow-overflow>{blob_html}{grain}</div>')
+    # Warm glow, faint concentric rings and a faint grid: the calm "paper" world every scene sits in.
+    glow = f'<div id="glow" style="background:radial-gradient(closest-side,{theme["glow"]} 0%,{fade(theme["glow"], "88")} 45%,{fade(theme["glow"], "00")} 100%)"></div>' if theme.get("glow") else ""
+    rings = ""
+    if theme.get("rings"):
+        rings = '<div id="rings" style="opacity:{}">'.format(theme["rings"]) + "".join(
+            f'<i style="width:{d}px;height:{d}px;margin:-{d // 2}px 0 0 -{d // 2}px;border-style:{"dashed" if k % 2 else "solid"}"></i>'
+            for k, d in enumerate((360, 620, 900, 1220, 1560))) + "</div>"
+    grid = f'<div id="grid" style="opacity:{theme["grid"]}"></div>' if theme.get("grid") else ""
+    body.append(f'<div id="bg" data-layout-allow-overflow>{blob_html}{glow}{rings}{grid}{grain}</div>')
     drift = [(170, 120, 1.12, 9.5), (-150, 170, 1.18, 11), (160, -130, 1.1, 8.5), (-180, -150, 1.15, 10.5), (140, -160, 1.12, 12)]
     for i in range(len(blobs)):
         dx, dy, sc, period = drift[i]
         reps = int(dur // period) + 1
         js.append(f"tl.fromTo('#blob{i}',{{x:0,y:0,scale:1}},{{x:{dx},y:{dy},scale:{sc},duration:{period},ease:'sine.inOut',yoyo:true,repeat:{reps}}},0);")
+    if glow:
+        js.append(f"tl.fromTo('#glow',{{scale:1,opacity:.85}},{{scale:1.12,opacity:1,duration:4.5,ease:'sine.inOut',yoyo:true,repeat:{int(dur // 4.5) + 1}}},0);")
+    if rings:
+        js.append(f"tl.fromTo('#rings',{{rotation:0,scale:1}},{{rotation:24,scale:1.06,duration:{num(dur)},ease:'none'}},0);")
+    if grid:
+        js.append(f"tl.fromTo('#grid',{{y:0}},{{y:-120,duration:{num(dur)},ease:'none'}},0);")
+    if any(b.get("scene") for b in beats):
+        kit = here / "scenes" / "kit.js"
+        if not kit.exists():
+            kit = root / "scenes" / "kit.js"
+        if kit.exists():
+            js.append(kit.read_text())
+        mascot = e.get("mascot") or theme.get("mascot")
+        if mascot:
+            js.append(f"FJ.mascotSrc = {json.dumps(mascot)};")
 
     # Roadmap: row backgrounds, the moving highlight slab, row content. Geometry is fixed so the slab can travel.
     n = len(steps)
@@ -201,7 +257,7 @@ def main():
         split = lay in ("split", "roadmap", "title", "words")
         zoom = b.get("zoom", 1)
         # Speaker geometry for this beat (hard cut at the beat start), then any punches inside the beat.
-        if lay in CUTOUT:
+        if lay in CUTOUT or lay == "scene":
             js.append(f"tl.set('#spk',{{opacity:0}},{num(s)});")
         elif split:
             js.append(f"tl.set('#spk',{{opacity:1,top:{SEAM},height:{H - SEAM}}},{num(s)});")
@@ -216,8 +272,25 @@ def main():
         js.append(f"tl.set('#seam',{{opacity:{1 if split else 0}}},{num(s)});")
         js.append(f"tl.set('#roadmap',{{opacity:{1 if lay == 'roadmap' else 0}}},{num(s)});")
 
+        if b.get("scene") and lay in SCENE_STAGE:
+            bleed, stage, script = load_scene(root, b["scene"], bid)
+            top, sc = SCENE_STAGE[lay]
+            top, sc = b.get("sceneTop", top), b.get("sceneScale", sc)
+            area_h = SEAM if lay == "split" else H
+            body.append(
+                f'<div id="w-{bid}" class="vis scene-w" data-layout-allow-overflow style="height:{area_h}px">'
+                f'<div class="sc-bleed">{bleed}</div>'
+                f'<div class="sc-stage" id="st-{bid}" style="top:{top}px;transform:scale({sc})">{stage}</div></div>'
+            )
+            js.append(f"tl.set('#w-{bid}',{{opacity:1}},{num(s)});tl.set('#w-{bid}',{{opacity:0}},{num(t)});")
+            if script:
+                js.append(f"((S, E, D, P, root, q) => {{\n{script}\n}})({num(s)}, {num(t)}, {num(d)}, {json.dumps(b.get('params', {}))}, "
+                          f"document.getElementById('w-{bid}'), (sel) => document.getElementById('w-{bid}').querySelectorAll(sel));")
+        elif lay == "scene":
+            raise SystemExit(f"Beat {bid}: the scene layout needs \"scene\": \"scenes/<name>.html\"")
+
         v = b.get("visual")
-        if v and lay in ("split", "visual", "full"):
+        if v and lay in ("split", "visual", "full") and not b.get("scene"):
             box = tuple(v.get("box") or {"split": SPLIT_BOX, "visual": VISUAL_BOX, "full": FULL_BOX}[lay])
             inner = ""
             if v.get("backdrop") and v.get("src"):
@@ -354,7 +427,7 @@ def main():
             f'style="top:{y - 50}px"><span class="cap-in" id="ci-cap-{i}">{spans}</span></div>'
         )
         js.append(f"tl.fromTo('#ci-cap-{i}',{{scale:.9}},{{scale:1,duration:.12,ease:'back.out(2)'}},{num(s)});")
-        if len(words) > 1:
+        if len(words) > 1 and theme["captionActive"] != theme["captionText"]:
             for j, w in enumerate(words):
                 ws_ = max(s, float(w["start"]))
                 js.append(f"tl.set('#cw-{i}-{j}',{{color:'{theme['captionActive']}'}},{num(ws_)});")
@@ -376,11 +449,20 @@ def main():
 @font-face{{font-family:'{theme["labelFont"]}';src:url('{theme["labelFontFile"]}') format('woff2');font-weight:100 900;font-style:normal}}
 *{{margin:0;padding:0;box-sizing:border-box}}
 html,body{{width:{W}px;height:{H}px;overflow:hidden;background:#000}}
-#root{{position:relative;width:100%;height:100%;overflow:hidden;background:{theme["base"]};font-family:'{theme["font"]}',sans-serif;color:{theme["ink"]}}}
+#root{{position:relative;width:100%;height:100%;overflow:hidden;background:{theme["base"]};font-family:'{theme["font"]}',sans-serif;color:{theme["ink"]};
+--base:{theme["base"]};--ink:{theme["ink"]};--on-ink:{theme["onInk"]};--accent:{theme["accent"]};--accent2:{theme["accent2"]};--accent-ink:{theme["accentInk"]};--card:{theme["card"]};--radius:{R}px;--font:'{theme["font"]}',sans-serif;--label-font:'{theme["labelFont"]}',monospace}}
 #bg,#spk,#seam,#roadmap,.vis,.cut,.clip,.card,.lab-wrap,#prog{{position:absolute}}
 #bg{{left:0;top:0;width:{W}px;height:{H}px;overflow:hidden;background:{theme["base"]};z-index:1}}
 .blob{{position:absolute;width:1300px;height:1300px;border-radius:50%}}
+#glow{{position:absolute;left:-310px;top:-60px;width:1700px;height:1700px;border-radius:50%}}
+#rings{{position:absolute;left:540px;top:760px;width:0;height:0}}
+#rings i{{position:absolute;left:0;top:0;display:block;border-radius:50%;border:2px solid {theme["ink"]}26}}
+#grid{{position:absolute;left:0;top:0;width:{W}px;height:{H + 240}px;background-image:linear-gradient({theme["ink"]}14 1.5px,transparent 1.5px),linear-gradient(90deg,{theme["ink"]}14 1.5px,transparent 1.5px);background-size:120px 120px;background-position:-1px -1px;-webkit-mask-image:radial-gradient(ellipse 75% 60% at 50% 42%,transparent 30%,#000 100%);mask-image:radial-gradient(ellipse 75% 60% at 50% 42%,transparent 30%,#000 100%)}}
 #grain{{position:absolute;left:0;top:0;width:{W}px;height:{H}px;background-size:256px 256px}}
+.scene-w{{overflow:hidden}}
+.sc-bleed{{position:absolute;inset:0}}
+.sc-stage{{position:absolute;left:0;width:{W}px;height:{SEAM}px;transform-origin:50% 0}}
+.sc-stage *,.sc-bleed *{{box-sizing:border-box}}
 .panel-area{{left:0;top:0;width:{W}px;height:{SEAM}px;overflow:hidden}}
 .vis{{left:0;top:0;width:{W}px;height:{H}px;opacity:0;z-index:3}}
 .card{{border-radius:{R}px;overflow:hidden;background:{theme["card"]};box-shadow:0 0 0 1.5px rgba(255,255,255,.75),0 2px 0 1.5px rgba(0,0,0,.04),0 50px 90px -30px rgba(26,18,48,.55),0 18px 36px -12px rgba(26,18,48,.28)}}
@@ -420,7 +502,7 @@ html,body{{width:{W}px;height:{H}px;overflow:hidden;background:#000}}
 .w-in{{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}}
 .w{{display:block;white-space:nowrap;font-weight:800;letter-spacing:-.04em;line-height:1;color:{theme["ink"]}}}
 .cap{{left:0;width:{W}px;height:100px;display:flex;align-items:center;justify-content:center;z-index:20}}
-.cap-in{{display:block;font-size:{theme["captionSize"]}px;font-weight:800;letter-spacing:-.015em;line-height:1.1;color:{theme["captionText"]};background:{theme["captionBg"]};padding:12px 28px 15px;border-radius:24px;white-space:nowrap;box-shadow:0 14px 34px -10px rgba(0,0,0,.45)}}
+.cap-in{{display:block;font-size:{theme["captionSize"]}px;font-weight:{theme["captionWeight"]};letter-spacing:-.01em;line-height:1.1;color:{theme["captionText"]};background:{theme["captionBg"]};padding:{round(theme["captionSize"] * .2)}px {round(theme["captionSize"] * .42)}px {round(theme["captionSize"] * .26)}px;border-radius:{theme["captionRadius"]}px;white-space:nowrap;box-shadow:0 8px 22px -10px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}}
 #prog{{left:0;top:0;width:{W}px;height:8px;background:rgba(0,0,0,.18);z-index:21}}
 #prog-in{{position:absolute;inset:0;background:{theme["accent"]};transform-origin:0% 50%}}
 """

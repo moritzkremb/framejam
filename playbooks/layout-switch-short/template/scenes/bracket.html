@@ -1,0 +1,53 @@
+<!-- A knockout bracket draws itself from the contestants up to a trophy; the winner's path lights up.
+     params: rounds (3-4, default 4), at (draw start, default S+0.1), win (when the winning path lights, optional). -->
+<div style="position:absolute;left:80px;top:210px;width:920px;height:670px">
+  <svg class="sb-svg" width="920" height="670" viewBox="0 0 920 670" style="position:absolute;left:0;top:0;overflow:visible"></svg>
+  <div class="sb-bots" style="position:absolute;left:0;top:0;width:920px;height:670px"></div>
+  <div class="sb-trophy" style="position:absolute;left:420px;top:-24px;width:80px;height:80px;opacity:0"></div>
+</div>
+<script>
+  const rounds = Math.max(3, Math.min(4, P.rounds || 4)), at = P.at ?? S + 0.1;
+  const svg = q(".sb-svg")[0], bots = q(".sb-bots")[0], NS = "http://www.w3.org/2000/svg";
+  const leaves = 2 ** rounds, base = 600, top = 70, step = (base - top) / rounds;
+  const xs = [...Array(leaves)].map((_, i) => 20 + (i + 0.5) * (880 / leaves));
+  let level = xs.map((x) => [x, base]), drawn = [], winPath = [];
+  const seg = (d, r) => {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", d);
+    p.setAttribute("fill", "none");
+    p.setAttribute("stroke-width", "4");
+    p.setAttribute("stroke-linecap", "round");
+    p.style.stroke = "var(--ink)";
+    p.style.opacity = "0.55";
+    svg.appendChild(p);
+    const len = p.getTotalLength();
+    p.style.strokeDasharray = len;
+    drawn.push([p, len, r]);
+    return p;
+  };
+  for (let r = 0; r < rounds; r++) {
+    const next = [];
+    for (let i = 0; i < level.length; i += 2) {
+      const [x1, y1] = level[i], [x2] = level[i + 1], y = base - (r + 1) * step, mx = (x1 + x2) / 2;
+      const a = seg(`M${x1} ${y1} V${y} H${mx}`, r), b = seg(`M${x2} ${y1} V${y} H${mx}`, r);
+      if (i === 0) winPath.push(a);
+      next.push([mx, y]);
+    }
+    level = next;
+  }
+  winPath.push(seg(`M${level[0][0]} ${level[0][1]} V${top - 10}`, rounds));
+  drawn.forEach(([p, len, r]) => FJ.fromTo(p, { strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.3, ease: "power1.inOut" }, at + 0.25 + r * 0.22));
+  xs.forEach((x, i) => {
+    const b = FJ.make(bots, `<div style="position:absolute;left:${x - 18}px;top:${base + 6}px">${FJ.bot(36)}</div>`);
+    FJ.pop(b, at + i * 0.02, { from: 0, d: 0.22 });
+  });
+  const trophy = q(".sb-trophy")[0];
+  trophy.innerHTML = FJ.trophy(80);
+  FJ.pop(trophy, at + 0.3 + rounds * 0.22, { from: 0.3, y: 20 });
+  if (P.win) {
+    winPath.forEach((p, i) => {
+      tl.set(p, { stroke: "var(--accent2)", opacity: 1, strokeWidth: 8 }, P.win + i * 0.12);
+    });
+    FJ.fromTo(trophy, { scale: 1 }, { scale: 1.3, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.out" }, P.win + rounds * 0.12);
+  }
+</script>

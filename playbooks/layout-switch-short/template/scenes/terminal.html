@@ -1,0 +1,19 @@
+<!-- A terminal or prompt window typing a command: "just type /arena", "run this". params: title (window title,
+     default "Terminal"), prompt (default "> "), text (typed), at (typing start, default S+0.3), until (typing end). -->
+<div class="st-win" style="position:absolute;left:110px;top:260px;width:860px;height:420px;border-radius:26px;background:#1c1a19;box-shadow:0 40px 80px -24px rgba(20,12,6,.55),0 0 0 1.5px rgba(255,255,255,.06);overflow:hidden">
+  <div style="height:64px;display:flex;align-items:center;gap:12px;padding:0 26px;background:#262321">
+    <i style="width:18px;height:18px;border-radius:50%;background:#ff5f57;display:block"></i><i style="width:18px;height:18px;border-radius:50%;background:#febc2e;display:block"></i><i style="width:18px;height:18px;border-radius:50%;background:#28c840;display:block"></i>
+    <span class="st-title" style="margin-left:18px;font-family:var(--label-font);font-size:24px;color:#a8a29e"></span>
+  </div>
+  <div style="padding:40px 40px;font-family:var(--label-font);font-size:40px;line-height:1.4;color:#f5f0ea;white-space:pre-wrap;overflow-wrap:anywhere">
+    <span class="st-prompt" style="color:var(--accent)"></span><span class="st-text"></span><span class="st-cur" style="display:inline-block;width:22px;height:46px;vertical-align:-8px;background:#f5f0ea"></span>
+  </div>
+</div>
+<script>
+  const at = P.at ?? S + 0.3, until = P.until ?? Math.min(E - 0.3, at + 1.4);
+  q(".st-title")[0].textContent = P.title || "Terminal";
+  q(".st-prompt")[0].textContent = P.prompt ?? "> ";
+  FJ.fromTo(q(".st-win")[0], { y: 140, opacity: 0, scale: 0.95 }, { y: 0, opacity: 1, scale: 1, duration: 0.36, ease: "back.out(1.5)" }, S + 0.02);
+  FJ.type(q(".st-text")[0], P.text || "", at, until);
+  FJ.fromTo(q(".st-cur")[0], { opacity: 1 }, { opacity: 0, duration: 0.3, ease: "steps(1)", yoyo: true, repeat: Math.ceil(D / 0.3) }, S);
+</script>

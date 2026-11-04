@@ -1,0 +1,25 @@
+<!-- The mascot next to a thing that pops in with a small burst: "a free skill", "you get a gift", a logo, a file.
+     params: img (image path, e.g. a logo or product shot) or emoji or text (a tile with a short word),
+     at (when the thing lands, default S+0.25), burst (true by default). -->
+<div class="si-bot" style="position:absolute;left:150px;top:440px"></div>
+<div class="si-thing" style="position:absolute;left:520px;top:300px;width:420px;height:420px;display:flex;align-items:center;justify-content:center"></div>
+<div class="si-burst" style="position:absolute;left:730px;top:510px;width:0;height:0"></div>
+<script>
+  const at = P.at ?? S + 0.25, thing = q(".si-thing")[0];
+  q(".si-bot")[0].innerHTML = FJ.bot(270);
+  if (P.img) thing.innerHTML = `<div style="width:340px;height:340px;border-radius:84px;background:var(--card);display:flex;align-items:center;justify-content:center;box-shadow:0 36px 70px -26px rgba(40,24,10,.4)"><img src="${P.img}" style="width:220px;height:220px;object-fit:contain;display:block" alt=""></div>`;
+  else if (P.emoji) thing.innerHTML = `<div style="font-size:260px;line-height:1">${P.emoji}</div>`;
+  else thing.innerHTML = `<div style="padding:34px 46px;border-radius:40px;background:var(--accent);color:#fff;font-weight:900;font-size:${(P.text || "FREE").length > 6 ? 72 : 96}px;white-space:nowrap;box-shadow:0 30px 60px -20px rgba(150,60,30,.5)">${P.text || "FREE"}</div>`;
+  FJ.pop(q(".si-bot")[0], S + 0.02, { from: 0.5, y: 30 });
+  FJ.bob(q(".si-bot")[0], S + 0.4, E, 8, 1.2);
+  FJ.pop(thing, at, { from: 0.2, rot: 20, ease: "back.out(2.4)" });
+  FJ.bob(thing, at + 0.45, E, 10, 1.5);
+  if (P.burst !== false) {
+    const host = q(".si-burst")[0], colors = ["var(--accent)", "var(--accent2)", "#4F6BED", "#14B8A6"];
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2, r = 170 + (i % 3) * 40;
+      const p = FJ.make(host, `<i style="position:absolute;left:-7px;top:-7px;width:14px;height:${i % 2 ? 14 : 26}px;border-radius:4px;background:${colors[i % 4]};display:block"></i>`);
+      FJ.fromTo(p, { x: 0, y: 0, opacity: 1, rotation: 0 }, { x: Math.cos(a) * r, y: Math.sin(a) * r, opacity: 0, rotation: 200, duration: 0.7, ease: "power2.out" }, at + 0.05);
+    }
+  }
+</script>

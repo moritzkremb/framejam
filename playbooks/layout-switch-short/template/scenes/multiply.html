@@ -1,0 +1,30 @@
+<!-- One mascot becomes many: "100 copies", "a whole team". params: count (default 60, max 100), at (when they
+     multiply, default S+0.5), label (optional big number/word that lands with them, e.g. "100"). -->
+<div class="sm-field" style="position:absolute;left:90px;top:200px;width:900px;height:680px"></div>
+<div class="sm-one" style="position:absolute;left:465px;top:470px"></div>
+<div class="sm-label" style="position:absolute;left:0;top:760px;width:1080px;text-align:center;font-weight:800;font-size:110px;letter-spacing:-.04em;color:var(--ink);opacity:0"></div>
+<script>
+  const n = Math.min(100, P.count || 60), at = P.at ?? S + 0.5;
+  const cols = n > 64 ? 10 : n > 36 ? 8 : 6, rows = Math.ceil(n / cols);
+  const cw = 900 / cols, size = Math.min(100, cw * 0.72), zone = P.label ? 540 : 680;
+  const ch = Math.min(size * 0.95, zone / rows);
+  const field = q(".sm-field")[0], one = q(".sm-one")[0];
+  field.style.top = 200 + (zone - rows * ch) / 2 + "px";
+  one.innerHTML = FJ.bot(150);
+  FJ.pop(one, S + 0.02, { from: 0.4 });
+  FJ.bob(one, S + 0.35, at, 10, 1.1);
+  tl.to(one, { opacity: 0, scale: 0.4, duration: 0.15 }, at);
+  const cells = [];
+  for (let i = 0; i < n; i++) {
+    const c = FJ.make(field, `<div style="position:absolute;left:${(i % cols) * cw + (cw - size) / 2}px;top:${Math.floor(i / cols) * ch}px">${FJ.bot(size)}</div>`);
+    const dx = (i % cols) - (cols - 1) / 2, dy = Math.floor(i / cols) - (rows - 1) / 2;
+    cells.push([c, Math.hypot(dx, dy)]);
+  }
+  cells.forEach(([c, dist]) => FJ.pop(c, at + dist * 0.045, { from: 0, d: 0.28, ease: "back.out(2.6)" }));
+  cells.forEach(([c], i) => { if (i % 3 === 0) FJ.bob(c, at + 0.6 + (i % 5) * 0.07, E, 5, 0.9); });
+  if (P.label) {
+    const lab = q(".sm-label")[0];
+    lab.textContent = P.label;
+    FJ.pop(lab, at + 0.25, { from: 1.6, ease: "power4.out", d: 0.3 });
+  }
+</script>

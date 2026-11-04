@@ -14,7 +14,21 @@ The seam between top and bottom halves is at **y = 960**. Platform UI covers rou
   zoom, a second word landing, a gallery card landing, the roadmap highlight moving, a screen recording playing.
 - Every switch lands on the **first word of the phrase that motivates it** (word start time from the edited
   transcript, not a round number). Never switch in the middle of a word.
-- Rough mix: 40–50% split/roadmap/words, 25–30% speaker alone, 15–25% visual or full with the cut-out.
+- Default mix: about 50–55% split (a scene or a real picture on top, the speaker below), 35–45% scene (an animated
+  scene fills the frame, no speaker), 0–10% speaker alone, and visual/full with the cut-out only when real footage
+  should take over. Alternate split and scene most of the time, so the face comes back every few seconds.
+
+## scene
+
+An animated scene fills the whole frame; no speaker. The default way to show an idea.
+
+- The scene snippet (`scenes/*.html`, see `template/scenes/README.md`) is laid out on a 1080×960 stage, placed at
+  y 180 and scaled 1.1, so its content zone (stage x 80–1000, y 200–880) lands at about x 35–1045, y 400–1150. Its
+  optional bleed layer fills the whole frame (dark arena, spotlights, a backdrop).
+- Caption centre: y = 1260, under the scene.
+- Use for: the idea itself acted out (one becomes a hundred, they fight, a bracket, a countdown), a name reveal,
+  a question, a result card, a command being typed. One recurring character (the mascot) and one metaphor carry the
+  whole video.
 
 ## speaker
 
@@ -29,8 +43,9 @@ The speaker fills the frame.
 
 ## split
 
-A visual on top on the animated background, the speaker below.
+A scene or a visual on top on the animated background, the speaker below. 50/50, the seam at y 960.
 
+- Scene (`"scene"`): the snippet's 1080×960 stage is the top half, unscaled; its bleed layer fills the top half.
 - Media box: x 60–1020, y 205–895. The card takes the media's own aspect ratio, as large as fits, centred
   (`"fit": "cover"` fills the whole box and crops instead). Crop source screenshots to the part that matters first:
   aim for text that is at least ~22 px tall after scaling. Wide crops (≥ 1.3:1) of one panel or section read best.
@@ -121,10 +136,11 @@ slab, word landings, gallery landings, scrolling, footage).
 
 - One to three words, balanced (`scripts/make_captions.py --max-words 3 --max-chars 18 --breaks edit.json`), never
   across a beat start, no trailing punctuation, names fixed.
-- 62 px / 800, white on an ink pill (92% opacity), radius 24, padding 12×28 px, `white-space: nowrap`, soft shadow,
-  a 0.12 s pop on entry. **The word being spoken turns accent** (per-word start times in `captions.json`).
-- Position by the layout under the caption's midpoint: split 960, speaker 1410, visual 1010, full 1040 (override per beat with
-  `"captionY"`).
+- Small and quiet: 46 px / 700, white on a translucent warm-grey chip (`rgba(52,48,45,.64)`, light blur), radius 14,
+  `white-space: nowrap`, a 0.12 s pop on entry. No highlighted word by default; set `captionActive` in the theme to
+  light the spoken word.
+- Position by the layout under the caption's midpoint: split 960, scene 1260, speaker 1410, visual 1010, full 1040
+  (override per beat with `"captionY"`).
 - Keep text inside x 60–1020 and above y 1540.
 
 ## Look (the part a FrameJam style replaces)
@@ -133,17 +149,21 @@ Default theme in `build.py`, all overridable in `edit.json` → `theme`:
 
 | Field | Default | What it is |
 | --- | --- | --- |
-| `base` | `#EEE6DA` | paper colour under the background |
-| `blobs` | coral `#FF7A59`, mint `#4FD8B0`, periwinkle `#7D8CFF`, pink `#FFB0D0` | 2–5 colour fields that drift slowly (radial gradients, 8.5–12 s cycles) |
-| `grain` | `1.0` | opacity of the bundled grain texture (`assets/grain.png`), 0 turns it off |
-| `ink` | `#121317` | text on the background, badges, slab, chips |
+| `base` | `#F4EEE5` | warm paper colour under the background |
+| `glow` | `#FFD9B0` | a soft warm glow in the middle that breathes slowly; `null` turns it off |
+| `rings`, `grid` | `0.5`, `0.35` | opacity of the faint concentric rings (slow turn) and the faint grid at the edges (slow drift); 0 turns them off |
+| `blobs` | none | 2–5 colour fields that drift slowly (radial gradients, 8.5–12 s cycles), for styles that want them |
+| `grain` | `0` | opacity of the bundled grain texture (`assets/grain.png`) |
+| `ink` | `#2B2521` | text on the background, badges, slab, chips |
 | `onInk` | `#FFFFFF` | text on ink surfaces (chips, labels, the current step) |
-| `accent` / `accentInk` | `#FFDD3C` / `#121317` | highlighter, active caption word, current badge, check marks |
-| `card`, `radius` | `#FFFFFF`, `30` | card fill behind contained media, corner radius |
+| `accent` / `accentInk` | `#DE6F48` / `#FFFFFF` | the mascot, bubbles, highlighter, current badge |
+| `accent2` | `#EDB13B` | the payoff colour: trophy, winner's path, star |
+| `card`, `radius` | `#FFFFFF`, `26` | card fill behind contained media and scene cards, corner radius |
 | `stepBg` | `rgba(255,255,255,.62)` | roadmap row cards |
-| `captionBg`, `captionText`, `captionActive`, `captionSize` | ink 92%, white, accent, 62 | caption pill |
-| `font`, `fontFile` | Bricolage Grotesque (bundled, OFL) | titles, words, steps, captions |
-| `labelFont`, `labelFontFile` | Geist Mono (bundled, OFL) | chips, labels, step numbers |
+| `captionBg`, `captionText`, `captionActive`, `captionSize`, `captionWeight`, `captionRadius` | warm grey 64%, white, none, 46, 700, 14 | caption chip |
+| `font`, `fontFile` | Inter (bundled, OFL) | titles, words, steps, captions, scenes |
+| `labelFont`, `labelFontFile` | Geist Mono (bundled, OFL) | chips, labels, step numbers, terminal text |
+| `mascot` | none | an image that replaces the pixel mascot in every scene (also accepted at the top level of edit.json) |
 | `progress` | `false` | thin accent progress bar at the top |
 
 Old field names still work (`text`, `title` → `ink`; `panelBg` → `card`). Mapping a style: its background colours →

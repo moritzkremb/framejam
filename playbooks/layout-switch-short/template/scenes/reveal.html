@@ -1,0 +1,23 @@
+<!-- The name reveal: a dark stage, light rays, the mascot and a huge name. For the moment the tool, product or
+     idea is named. params: title (1 word reads best), sub (small mono line, e.g. "/arena"), at (title lands, default S+0.2),
+     logo (optional image path shown instead of the mascot). -->
+<section data-part="bleed">
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 75% 55% at 50% 48%,#3a2a22 0%,#100c0a 75%)"></div>
+  <div class="sx-rays" style="position:absolute;left:50%;top:48%;width:2400px;height:2400px;margin:-1200px 0 0 -1200px;background:repeating-conic-gradient(rgba(255,214,160,.12) 0deg 7deg,transparent 7deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 0%,transparent 60%);mask-image:radial-gradient(circle,#000 0%,transparent 60%)"></div>
+</section>
+<div class="sx-hero" style="position:absolute;left:0;top:250px;width:1080px;display:flex;justify-content:center"></div>
+<div class="sx-title" style="position:absolute;left:0;top:520px;width:1080px;text-align:center;font-weight:900;font-size:190px;line-height:1;letter-spacing:-.03em;color:#FFF4E2;text-shadow:0 0 40px rgba(255,190,110,.55),0 10px 0 rgba(0,0,0,.25);white-space:nowrap"></div>
+<div class="sx-sub" style="position:absolute;left:0;top:740px;width:1080px;text-align:center;font-family:var(--label-font);font-size:36px;color:#E8D9C4;opacity:.8"></div>
+<script>
+  const at = P.at ?? S + 0.2;
+  const hero = q(".sx-hero")[0], title = q(".sx-title")[0];
+  hero.innerHTML = P.logo ? `<img src="${P.logo}" style="height:220px;width:auto;display:block" alt="">` : FJ.bot(260);
+  title.textContent = P.title || "";
+  if ((P.title || "").length > 7) title.style.fontSize = Math.round(1300 / P.title.length) + "px";
+  q(".sx-sub")[0].textContent = P.sub || "";
+  FJ.fromTo(q(".sx-rays")[0], { rotation: 0, opacity: 0 }, { rotation: 25, opacity: 1, duration: D, ease: "none" }, S);
+  FJ.pop(hero, S + 0.02, { from: 0.3, y: 60 });
+  FJ.bob(hero, S + 0.4, E, 8, 1.4);
+  FJ.fromTo(title, { scale: 2.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "power4.out" }, at);
+  FJ.pop(q(".sx-sub")[0], at + 0.25, { from: 0.8, y: 14 });
+</script>

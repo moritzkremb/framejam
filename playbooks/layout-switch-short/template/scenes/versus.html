@@ -1,0 +1,27 @@
+<!-- Matches: mascots face off in pairs, attack, and the losers drop out. params: pairs (1-8, default 6),
+     at (when they clash, default S+0.5), knockout (when losers fade, optional), dark (true: on a dark arena). -->
+<section data-part="bleed">
+  <div class="sv-dark" style="position:absolute;inset:0;background:radial-gradient(ellipse 70% 55% at 50% 45%,#3a2f2a 0%,#16110f 70%);display:none"></div>
+</section>
+<div class="sv-field" style="position:absolute;left:80px;top:220px;width:920px;height:640px"></div>
+<script>
+  const pairs = Math.max(1, Math.min(8, P.pairs || 6)), at = P.at ?? S + 0.5, ko = P.knockout;
+  if (P.dark) q(".sv-dark")[0].style.display = "block";
+  const field = q(".sv-field")[0];
+  const cols = pairs > 4 ? 2 : 1, rows = Math.ceil(pairs / cols);
+  const size = pairs === 1 ? 190 : pairs <= 4 ? 120 : 92, rh = 640 / rows, colw = 920 / cols;
+  for (let i = 0; i < pairs; i++) {
+    const cx = (i % cols) * colw + colw / 2, cy = Math.floor(i / cols) * rh + rh / 2;
+    const L = FJ.make(field, `<div style="position:absolute;left:${cx - size * 1.45}px;top:${cy - size * 0.38}px">${FJ.bot(size)}</div>`);
+    const R = FJ.make(field, `<div style="position:absolute;left:${cx + size * 0.45}px;top:${cy - size * 0.38}px;transform:scaleX(-1)">${FJ.bot(size)}</div>`);
+    const vs = FJ.make(field, `<div style="position:absolute;left:${cx - 34}px;top:${cy - 26}px;width:68px;height:52px;border-radius:12px;background:var(--ink);color:var(--on-ink);font-weight:800;font-size:28px;display:flex;align-items:center;justify-content:center">VS</div>`);
+    const t0 = S + 0.05 + i * 0.06;
+    FJ.fromTo(L, { x: -260, opacity: 0 }, { x: 0, opacity: 1, duration: 0.3, ease: "back.out(1.6)" }, t0);
+    FJ.fromTo(R, { x: 260, opacity: 0 }, { x: 0, opacity: 1, duration: 0.3, ease: "back.out(1.6)" }, t0);
+    FJ.pop(vs, t0 + 0.2, { from: 0.2 });
+    const hit = at + (i % 3) * 0.18;
+    FJ.fromTo(L, { x: 0 }, { x: size * 0.28, duration: 0.09, ease: "power2.out", yoyo: true, repeat: 3 }, hit);
+    FJ.fromTo(R, { x: 0 }, { x: -size * 0.28, duration: 0.09, ease: "power2.out", yoyo: true, repeat: 3 }, hit + 0.09);
+    if (ko) tl.to(i % 2 ? L : R, { opacity: 0.15, y: 30, rotation: i % 2 ? -25 : 25, duration: 0.25, ease: "power2.in" }, ko + i * 0.05);
+  }
+</script>
