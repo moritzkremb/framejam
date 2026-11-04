@@ -1,0 +1,36 @@
+{
+  "id": "glass-card-short",
+  "name": "Glass Card Short",
+  "tagline": "A talking-head recording goes in, a vertical explainer where you stay full frame and frosted glass cards show the documents, numbers and tools you talk about comes out.",
+  "description": "You stay on screen the whole time while a frosted glass card over the lower half shows what you're talking about: the actual document with the key line highlighted, a big number, the app icons, a terminal, a fan of phone screens. Now and then the whole frame blurs for a comparison or a chart. One white word at a time sits at the top, the card changes every second or two, and pauses and earlier takes are cut out.",
+  "version": "1.0.0",
+  "minAppVersion": "0.6.0",
+  "creator": { "id": "moritz", "name": "Moritz Kremb", "url": "https://x.com/promptwarrior" },
+  "inspiredBy": [{ "name": "@floknowsai", "url": "https://vm.tiktok.com/ZGdXMHkpL/" }],
+  "license": "MIT",
+  "bring": [
+    "Your raw recording of you talking to camera, shot vertically",
+    "Screenshots of the documents, pages and posts you talk about (or let the agent capture public ones)",
+    "Optional: logos, clips or your own earlier videos to show"
+  ],
+  "get": "A 30–120 s vertical explainer with you always on screen, a glass card for every source you mention, one-word captions and the odd full-screen blur",
+  "format": "9:16",
+  "project": "any",
+  "needs": [
+    { "name": "Card template, plan checker and helper scripts", "where": "included" },
+    { "name": "Python 3, ffmpeg and Node", "where": "computer" },
+    { "name": "Hyperframes", "where": "computer" },
+    { "name": "Speech to text", "where": "service", "cost": "free", "examples": ["whisper on your computer (free)", "ElevenLabs Scribe (paid)", "OpenAI (paid)"] }
+  ],
+  "styles": "parts",
+  "stylesNote": "caption font and size, the glass tint and blur, the highlighter colour and the card corners",
+  "steps": [
+    "Cut the pauses and keep the last take of every line",
+    "Find the source behind every claim and screenshot it",
+    "Plan a card for every line, with highlights and numbers on their words",
+    "Check the plan, build and render with Hyperframes",
+    "Check the render, then review each version in FrameJam until it's right"
+  ],
+  "tags": ["talking head", "explainer", "news", "glass", "documents", "captions", "short", "hyperframes"],
+  "skill": "SKILL.md"
+}

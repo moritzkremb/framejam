@@ -1,0 +1,371 @@
+{
+ "duration": 52.966,
+ "speaker": "assets/speech.mp4",
+ "narration": "assets/speech-norm.wav",
+ "speakerY": 50,
+ "captionBig": [
+  "hyperframes",
+  "tools",
+  "free"
+ ],
+ "theme": {},
+ "beats": [
+  {
+   "start": 0.1,
+   "layout": "card",
+   "card": {
+    "kind": "media",
+    "src": "assets/vis/clip-notion.mp4",
+    "mediaStart": 2,
+    "title": [
+     "Animated videos",
+     "from one prompt"
+    ]
+   }
+  },
+  {
+   "start": 2.23,
+   "layout": "card",
+   "card": {
+    "kind": "media",
+    "src": "assets/vis/clip-pace.mp4"
+   }
+  },
+  {
+   "start": 4.03,
+   "layout": "card",
+   "card": {
+    "kind": "text",
+    "lines": [
+     "Not",
+     "human-edited"
+    ],
+    "mark": "Not",
+    "markAt": 4.47
+   }
+  },
+  {
+   "start": 5.4,
+   "layout": "card",
+   "card": {
+    "kind": "stack",
+    "items": [
+     {
+      "src": "assets/vis/04_factory.jpg",
+      "at": 5.4
+     },
+     {
+      "src": "assets/vis/09_paddock.jpg",
+      "at": 6.4
+     },
+     {
+      "src": "assets/vis/21_pitlane.jpg",
+      "at": 7.63
+     }
+    ]
+   }
+  },
+  {
+   "start": 8.23,
+   "layout": "speaker"
+  },
+  {
+   "start": 11.2,
+   "layout": "card",
+   "card": {
+    "kind": "logos",
+    "items": [
+     {
+      "src": "assets/logos/claude-icon.png",
+      "label": "Opus 5.5",
+      "at": 11.33
+     }
+    ]
+   }
+  },
+  {
+   "start": 13.03,
+   "layout": "blur",
+   "blur": {
+    "kind": "statement",
+    "lines": [
+     "Best taste"
+    ],
+    "mark": "taste",
+    "markAt": 14.0
+   }
+  },
+  {
+   "start": 15.37,
+   "layout": "blur",
+   "blur": {
+    "kind": "statement",
+    "lines": [
+     "Best",
+     "understanding"
+    ],
+    "mark": "understanding",
+    "markAt": 16.1
+   }
+  },
+  {
+   "start": 18.83,
+   "layout": "card",
+   "card": {
+    "kind": "text",
+    "lines": [
+     "Not even",
+     "that expensive"
+    ],
+    "mark": "expensive",
+    "markAt": 19.93
+   }
+  },
+  {
+   "start": 20.77,
+   "layout": "speaker"
+  },
+  {
+   "start": 22.47,
+   "layout": "card",
+   "card": {
+    "kind": "logos",
+    "items": [
+     {
+      "src": "assets/logos/claude-icon.png",
+      "label": "Opus",
+      "at": 22.47
+     },
+     {
+      "src": "assets/logos/hf-logo-dark.svg",
+      "label": "HyperFrames",
+      "at": 24.43
+     }
+    ]
+   }
+  },
+  {
+   "start": 25.33,
+   "layout": "card",
+   "card": {
+    "kind": "doc",
+    "src": "assets/vis/hf-doc.png",
+    "zoom": 1.5,
+    "x": 30,
+    "y": [
+     0,
+     120
+    ],
+    "marks": [
+     {
+      "box": [
+       40,
+       166,
+       560,
+       60
+      ],
+      "at": 28.2
+     }
+    ],
+    "badge": [
+     {
+      "text": "Free",
+      "at": 25.73
+     }
+    ]
+   }
+  },
+  {
+   "start": 29.53,
+   "layout": "card",
+   "card": {
+    "kind": "terminal",
+    "title": "index.html",
+    "lines": [
+     {
+      "text": "<div class=\"title\">",
+      "at": 29.6,
+      "color": "#7DD3FC"
+     },
+     {
+      "text": "  Animated videos",
+      "at": 29.95
+     },
+     {
+      "text": "</div>",
+      "at": 30.3,
+      "color": "#7DD3FC"
+     },
+     {
+      "text": "$ npx hyperframes render",
+      "at": 31.0,
+      "color": "#FBBF24"
+     },
+     {
+      "text": "✓ video.mp4",
+      "at": 31.9,
+      "color": "#4ADE80"
+     }
+    ]
+   }
+  },
+  {
+   "start": 32.77,
+   "layout": "speaker"
+  },
+  {
+   "start": 34.53,
+   "layout": "card",
+   "card": {
+    "kind": "stack",
+    "items": [
+     {
+      "src": "assets/vis/01_frontier.jpg",
+      "at": 34.53
+     },
+     {
+      "src": "assets/vis/13_mri.jpg",
+      "at": 34.93
+     },
+     {
+      "src": "assets/vis/09_paddock.jpg",
+      "at": 35.33
+     }
+    ]
+   }
+  },
+  {
+   "start": 36.0,
+   "layout": "card",
+   "card": {
+    "kind": "text",
+    "lines": [
+     "AI voice"
+    ],
+    "mark": "voice",
+    "markAt": 36.17
+   }
+  },
+  {
+   "start": 37.87,
+   "layout": "speaker"
+  },
+  {
+   "start": 39.6,
+   "layout": "card",
+   "card": {
+    "kind": "text",
+    "lines": [
+     "Image model"
+    ],
+    "mark": "Image",
+    "markAt": 39.67
+   }
+  },
+  {
+   "start": 41.85,
+   "layout": "card",
+   "card": {
+    "kind": "logos",
+    "items": [
+     {
+      "src": "assets/logos/chatgpt-icon.png",
+      "label": "GPT Image 2",
+      "at": 41.93
+     },
+     {
+      "src": "assets/logos/higgs-apple-icon.png",
+      "label": "Higgsfield",
+      "at": 44.03
+     }
+    ]
+   }
+  },
+  {
+   "start": 44.7,
+   "layout": "card",
+   "card": {
+    "kind": "doc",
+    "src": "assets/vis/el-doc.png",
+    "zoom": 1.3,
+    "y": [
+     0,
+     330
+    ],
+    "badge": [
+     {
+      "text": "Voice",
+      "at": 45.4
+     },
+     {
+      "text": "API",
+      "at": 48.03
+     }
+    ]
+   }
+  },
+  {
+   "start": 49.37,
+   "layout": "blur",
+   "blur": {
+    "kind": "columns",
+    "headAt": 49.5,
+    "cols": [
+     {
+      "head": "Model",
+      "items": [
+       {
+        "src": "assets/logos/claude-icon.png",
+        "label": "Opus 5.5",
+        "at": 49.7
+       }
+      ]
+     },
+     {
+      "head": "Video",
+      "items": [
+       {
+        "src": "assets/logos/hf-logo-dark.svg",
+        "label": "HyperFrames",
+        "at": 50.0
+       }
+      ]
+     },
+     {
+      "head": "Images",
+      "items": [
+       {
+        "src": "assets/logos/higgs-apple-icon.png",
+        "label": "Higgsfield",
+        "at": 50.3
+       }
+      ]
+     },
+     {
+      "head": "Voice",
+      "items": [
+       {
+        "src": "assets/logos/si-elevenlabs.svg",
+        "label": "ElevenLabs",
+        "at": 50.6
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "start": 51.67,
+   "layout": "blur",
+   "blur": {
+    "kind": "statement",
+    "lines": [
+     "Comment",
+     "TOOLS"
+    ],
+    "mark": "TOOLS",
+    "markAt": 52.1
+   }
+  }
+ ]
+}
