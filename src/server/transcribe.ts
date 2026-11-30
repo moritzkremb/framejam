@@ -15,10 +15,40 @@ export const SPEECH_MODEL = {
   size: "574 MB",
 };
 
+/**
+ * whisper.cpp's voice activity detection model. Without it, whisper makes up words for music and silence, so FrameJam
+ * downloads it with the speech model and only transcribes the parts where someone speaks.
+ */
+export const VAD_MODEL = {
+  file: "ggml-silero-v5.1.2.bin",
+  url: "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin",
+  size: "885 KB",
+};
+
 /** Best first: a bigger model hears names and quiet speech better, and turbo is still quick. */
 const MODEL_RANK = ["large-v3-turbo", "large-v3", "large", "medium", "small", "base", "tiny"];
 
 const modelsDir = () => path.join(dataDir(), "models");
+
+/** Where FrameJam and other tools keep whisper.cpp models. */
+function modelDirs() {
+  const home = os.homedir();
+  return [modelsDir(), path.join(home, ".cache", "whisper.cpp"), path.join(home, ".cache"), path.join(home, ".cache", "hyperframes", "whisper", "models")];
+}
+
+function modelFiles(match: RegExp): string[] {
+  const found: string[] = [];
+  for (const dir of modelDirs()) {
+    let names: string[] = [];
+    try {
+      names = fs.readdirSync(dir);
+    } catch {
+      continue;
+    }
+    for (const n of names) if (match.test(n)) found.push(path.join(dir, n));
+  }
+  return found;
+}
 
 function onPath(cmd: string): string | undefined {
   const res = spawnSync(process.platform === "win32" ? "where" : "which", [cmd], { encoding: "utf8" });
@@ -36,23 +66,21 @@ export function findWhisper(): string | undefined {
 export function findModel(): string | undefined {
   const configured = env("WHISPER_MODEL");
   if (configured) return fs.existsSync(configured) ? configured : undefined;
-  const home = os.homedir();
-  const dirs = [modelsDir(), path.join(home, ".cache", "whisper.cpp"), path.join(home, ".cache"), path.join(home, ".cache", "hyperframes", "whisper", "models")];
-  const found: string[] = [];
-  for (const dir of dirs) {
-    let names: string[] = [];
-    try {
-      names = fs.readdirSync(dir);
-    } catch {
-      continue;
-    }
-    for (const n of names) if (/^ggml-.*\.bin$|^whisper-.*\.bin$/.test(n) && !n.includes("silero")) found.push(path.join(dir, n));
-  }
+  const found = modelFiles(/^ggml-.*\.bin$|^whisper-.*\.bin$/).filter((f) => !path.basename(f).includes("silero"));
   const rank = (f: string) => {
     const i = MODEL_RANK.findIndex((m) => path.basename(f).includes(m));
     return i < 0 ? MODEL_RANK.length : i;
   };
   return found.sort((a, b) => rank(a) - rank(b))[0];
+}
+
+/** A Silero voice activity detection model for whisper.cpp, newest first. */
+export function findVadModel(): string | undefined {
+  const configured = env("WHISPER_VAD_MODEL");
+  if (configured) return fs.existsSync(configured) ? configured : undefined;
+  return modelFiles(/^ggml-silero.*\.bin$/)
+    .sort((a, b) => path.basename(b).localeCompare(path.basename(a), undefined, { numeric: true }))
+    .at(0);
 }
 
 type Job = { state: "queued" | "running" | "failed"; progress?: number; error?: string };
@@ -66,11 +94,11 @@ export function createTranscriber(store: Store) {
   const queue: { id: string; n: number }[] = [];
   let download: { progress: number; error?: string } | undefined;
   let busy = false;
-  let tool: { whisper?: string; model?: string; checked: number } | undefined;
+  let tool: { whisper?: string; model?: string; vad?: string; checked: number } | undefined;
 
   const tools = () => {
     // Re-checked now and then, so installing whisper.cpp or a model doesn't need a restart.
-    if (!tool || Date.now() - tool.checked > 10_000) tool = { whisper: findWhisper(), model: findModel(), checked: Date.now() };
+    if (!tool || Date.now() - tool.checked > 10_000) tool = { whisper: findWhisper(), model: findModel(), vad: findVadModel(), checked: Date.now() };
     return tool;
   };
 
@@ -86,10 +114,11 @@ export function createTranscriber(store: Store) {
     const t = tools();
     if (!t.whisper || !hasFfmpeg()) return { state: "no-tool", ffmpeg: hasFfmpeg() };
     if (!t.model) return { state: "no-model", modelSize: SPEECH_MODEL.size };
+    if (!t.vad) return { state: "no-model", modelSize: VAD_MODEL.size, voiceOnly: true };
     return { state: "ready" };
   }
 
-  /** Queues the version. Downloads the speech model first when there's none. */
+  /** Queues the version. Downloads the speech and voice detection models first when they're missing. */
   async function start(id: string, n: number): Promise<TranscriptionStatus> {
     const key = `${id}:${n}`;
     // Starting again after a failure is a retry.
@@ -112,7 +141,8 @@ export function createTranscriber(store: Store) {
         const { id, n } = queue.shift()!;
         const key = `${id}:${n}`;
         try {
-          if (!tools().model) await downloadModel();
+          if (!tools().model) await downloadModel(SPEECH_MODEL, "speech model");
+          if (!tools().vad) await downloadModel(VAD_MODEL, "voice detection model");
           jobs.set(key, { state: "running", progress: 0 });
           await run(id, n, (p) => jobs.set(key, { state: "running", progress: p }));
           jobs.delete(key);
@@ -125,15 +155,15 @@ export function createTranscriber(store: Store) {
     }
   }
 
-  async function downloadModel() {
+  async function downloadModel(spec: { file: string; url: string }, name: string) {
     const dir = modelsDir();
     fs.mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, SPEECH_MODEL.file);
+    const file = path.join(dir, spec.file);
     const part = `${file}.part`;
     download = { progress: 0 };
     try {
-      const res = await fetch(SPEECH_MODEL.url);
-      if (!res.ok || !res.body) throw new Error(`Couldn't download the speech model (HTTP ${res.status})`);
+      const res = await fetch(spec.url);
+      if (!res.ok || !res.body) throw new Error(`Couldn't download the ${name} (HTTP ${res.status})`);
       const total = Number(res.headers.get("content-length")) || 0;
       const out = fs.createWriteStream(part);
       let got = 0;
@@ -158,7 +188,7 @@ export function createTranscriber(store: Store) {
     const version = review.versions.find((v) => v.number === n);
     const video = version && (await store.videoFileFor(id, version));
     if (!video) throw new Error("The render for this version is missing");
-    const { whisper, model } = tools();
+    const { whisper, model, vad } = tools();
     if (!whisper || !model) throw new Error("whisper.cpp isn't installed");
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "framejam-transcribe-"));
     try {
@@ -170,10 +200,14 @@ export function createTranscriber(store: Store) {
       const threads = String(Math.max(1, Math.min(8, os.cpus().length - 1)));
       const out = path.join(tmp, "words");
       const args = ["-m", model, "-f", wav, "-ml", "1", "-sow", "-oj", "-of", out, "-t", threads, "-pp", "-np", ...(multilingual ? ["-l", "auto"] : [])];
-      const res = await exec(whisper, args, (line) => {
-        const m = /progress\s*=\s*(\d+)%/.exec(line);
-        if (m) onProgress(Number(m[1]) / 100);
-      });
+      const transcribe = (extra: string[]) =>
+        exec(whisper, [...args, ...extra], (line) => {
+          const m = /progress\s*=\s*(\d+)%/.exec(line);
+          if (m) onProgress(Number(m[1]) / 100);
+        });
+      let res = await transcribe(vad ? ["--vad", "-vm", vad] : []);
+      // whisper.cpp before 1.7.6 has no voice detection.
+      if (vad && /unknown argument: --vad/.test(res.stderr)) res = await transcribe([]);
       if (res.code !== 0 || !fs.existsSync(`${out}.json`)) throw new Error(`whisper.cpp failed: ${res.stderr.trim().split("\n").at(-1) ?? "no output"}`);
       let transcript: Transcript;
       try {

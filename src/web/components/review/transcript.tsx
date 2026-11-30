@@ -222,7 +222,9 @@ export function TranscriptionState({ transcription }: { transcription: NonNullab
         <>
           <p>Transcribe this video to see what's said and comment on words.</p>
           <p className="hint">
-            The first time, FrameJam downloads a speech model ({status.modelSize}) from Hugging Face. Your video stays on this computer.
+            {status.voiceOnly
+              ? `First FrameJam downloads a small voice detection model (${status.modelSize}) from Hugging Face, so music and silence don't turn into made-up words. Your video stays on this computer.`
+              : `The first time, FrameJam downloads a speech model (${status.modelSize}) from Hugging Face. Your video stays on this computer.`}
           </p>
           <button type="button" className="fc-btn sm" onClick={start}>
             Transcribe
