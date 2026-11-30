@@ -35,6 +35,7 @@ const shortcuts = (guest: boolean): Shortcut[] => [
   ["Change playback speed", ["S"]],
   ["Full screen", ["F"]],
   ["Show or hide comments", [MOD_KEY, "B"]],
+  ["Comments or transcript", ["T"]],
   ["Previous or next frame", ["←", "→"]],
   ["Jump 1 second", [SHIFT_KEY, "←", "→"]],
   ["Comment at this moment", ["C"]],
@@ -113,6 +114,7 @@ export function VideoReview({
   const [sideTab, setSideTab] = useState<SidebarTab>("comments");
   const transcript = useTranscript(data, review.id, version);
   const transcription = useTranscription(data, review.id, version);
+  const hasTranscriptTab = Boolean(transcript || transcription || version?.transcript);
   const adding = guest ? guest.adding : ownAdding;
 
   useEffect(() => {
@@ -402,6 +404,10 @@ export function VideoReview({
         e.preventDefault();
         ctrl?.pause();
         focusBox();
+      } else if ((e.key === "t" || e.key === "T") && hasTranscriptTab) {
+        e.preventDefault();
+        setSideTab((tab) => (tab === "transcript" && side.open ? "comments" : "transcript"));
+        showComments(side);
       } else if ((e.key === "w" || e.key === "W") && isOpen) {
         e.preventDefault();
         setWhole((on) => !on);

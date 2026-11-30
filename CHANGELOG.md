@@ -60,6 +60,11 @@ release for all of it.
 - A voice draft sends once even when **Send** is pressed again while a send is running, and a **Retry** that finishes
   after the draft was sent as text or deleted no longer adds it back.
 - The Render and Live switch is gone from the review page: it always plays the render.
+- **Transcripts.** A video with only music or silence no longer gets made-up words: FrameJam downloads whisper.cpp's
+  small voice detection model (885 KB) with the speech model and only transcribes where someone speaks, which also
+  makes word timings more exact. If you already have a speech model, the Transcript tab asks once before downloading
+  it. Transcripts read as short paragraphs of two or three sentences, each with its start time to click. `T` switches
+  between the comments and the transcript, and the tabs stay clear of the macOS menu bar in full screen.
 
 ### Look
 
@@ -84,7 +89,8 @@ release for all of it.
 
 Still nothing unless you sign in. Turning on cloud mode stores new projects in your account: renders or panels, poster
 frames, comments with their frame images, and any notes and source files the agent attaches. Guests' voice recordings
-go to FrameJam Cloud and its transcription service. `README.md` and `plugin/README.md` list this.
+go to FrameJam Cloud and its transcription service. Local transcription also downloads a voice detection model
+(885 KB) from Hugging Face, once, when you press **Transcribe**. `README.md` and `plugin/README.md` list this.
 
 ### Before you publish
 

@@ -506,7 +506,8 @@ turn it off. How it's built and published: [docs/catalog.md](docs/catalog.md).
   comment. The agent can attach a transcript (`transcriptPath`); otherwise FrameJam transcribes each version on your
   computer with [whisper.cpp](https://github.com/ggml-org/whisper.cpp) if it's installed (`brew install whisper-cpp`).
   It uses a whisper.cpp model you already have, or downloads one (574 MB) from Hugging Face the first time you press
-  **Transcribe**. Your video is never uploaded.
+  **Transcribe**, along with a small voice detection model (885 KB) so music and silence don't turn into made-up words.
+  Your video is never uploaded. Press `T` to switch between the comments and the transcript, also in full screen.
 - **Playback speed and full screen.** The speed button next to the time cycles 1×, 1.5×, 2× and 0.5×. Full screen
   shows the video with the comments sidebar, and moves the comment box into it.
 - **Download.** The download button next to **Finish review** (or *Download video* in the version menu) saves a copy of
@@ -607,8 +608,8 @@ Configuration: `--port` / `FRAMEJAM_PORT` (default 2400), `--host` / `FRAMEJAM_H
 same for the Playbooks page), `FRAMEJAM_CATALOG_URL` (where playbook and style updates come from; `off` turns them off, see
 [docs/catalog.md](docs/catalog.md)), `FRAMEJAM_CLOUD_URL` / `FRAMEJAM_CONVEX_URL` (FrameJam Cloud Convex URL, default
 `https://mellow-dalmatian-42.convex.cloud`; used by `framejam login`, `framejam share` and cloud mode), `FRAMEJAM_APP_URL`
-(where cloud project pages live, default `https://app.framejam.ai`), `FRAMEJAM_WHISPER` and `FRAMEJAM_WHISPER_MODEL` (the whisper.cpp program and
-model for transcripts, when they aren't found on their own), and `FRAMEJAM_NO_UPDATE_CHECK=1` (don't look for a newer
+(where cloud project pages live, default `https://app.framejam.ai`), `FRAMEJAM_WHISPER`, `FRAMEJAM_WHISPER_MODEL` and `FRAMEJAM_WHISPER_VAD_MODEL`
+(the whisper.cpp program, model and voice detection model for transcripts, when they aren't found on their own), and `FRAMEJAM_NO_UPDATE_CHECK=1` (don't look for a newer
 version on npm or for playbook updates).
 
 </details>

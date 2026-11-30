@@ -54,6 +54,15 @@ describe("paragraphs and ranges", () => {
     expect(paragraphStarts([w("one", 0), w("two", 0.4), w("three", 2.5)])).toEqual([0, 2]);
   });
 
+  it("keeps paragraphs to a few sentences when the timings have no pauses, as whisper.cpp's don't", () => {
+    // Sentences of five words, back to back: a new paragraph every three sentences.
+    const words = Array.from({ length: 60 }, (_, i) => ({ text: i % 5 === 4 ? "end." : "word", start: i * 0.3, end: (i + 1) * 0.3 }));
+    expect(paragraphStarts(words)).toEqual([0, 15, 30, 45]);
+    // One long run-on sentence breaks at a comma once it gets long.
+    const runOn = Array.from({ length: 80 }, (_, i) => ({ text: i === 79 ? "end." : i % 10 === 9 ? "and," : "word", start: i * 0.3, end: (i + 1) * 0.3 }));
+    expect(paragraphStarts(runOn)).toEqual([0, 60]);
+  });
+
   it("quotes the words that overlap a span", () => {
     const t = { words: [w("a", 0), w("b", 1), w("c", 2)], paragraphs: [0] };
     expect(wordsBetween(t, 0.9, 2.1)).toBe("b c");

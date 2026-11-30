@@ -106,8 +106,11 @@ export type TranscriptionStatus =
   | { state: "ready" }
   /** whisper.cpp (or ffmpeg) isn't installed. */
   | { state: "no-tool"; ffmpeg: boolean }
-  /** whisper.cpp is there but no model: starting downloads one this size. */
-  | { state: "no-model"; modelSize: string }
+  /**
+   * whisper.cpp is there but a model is missing: starting downloads this much. `voiceOnly` when only the small voice
+   * detection model is missing (it keeps music and silence from becoming words).
+   */
+  | { state: "no-model"; modelSize: string; voiceOnly?: boolean }
   /** `downloading` is the model download's progress (0–1) while it runs first. */
   | { state: "queued" | "running"; progress?: number; downloading?: number }
   | { state: "failed"; error?: string };
