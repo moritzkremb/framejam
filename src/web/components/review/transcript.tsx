@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import type { ReviewVersion, Transcript, TranscriptionStatus, TranscriptWord } from "@/lib/api";
+import { paragraphStarts } from "../../../core/transcript";
+import { formatTime, type ReviewVersion, type Transcript, type TranscriptionStatus, type TranscriptWord } from "@/lib/api";
 import type { ReviewDataSource } from "@/lib/data-source";
 import { cn } from "@/lib/utils";
 
@@ -58,18 +59,19 @@ interface PanelProps {
   onRange(start: number, end: number): void;
 }
 
-/** The transcript as paragraphs. Click a word to jump there; select words to comment on them. */
+/** The transcript as paragraphs, each with its start time. Click a word to jump there; select words to comment on them. */
 export function TranscriptPanel({ transcript, time, playing, canComment, range, onSeek, onRange }: PanelProps) {
-  const { words, paragraphs } = transcript;
+  const { words } = transcript;
   const rootRef = useRef<HTMLDivElement>(null);
   const userScrolled = useRef(0);
   const current = wordIndexAt(words, time);
   const speaking = current >= 0 && time < words[current].end + 0.3 ? current : -1;
 
+  // Worked out here rather than read from the saved transcript, so older transcripts get today's paragraphs too.
   const blocks = useMemo(() => {
-    const starts = paragraphs.length ? paragraphs : [0];
+    const starts = paragraphStarts(words);
     return starts.map((s, i) => ({ from: s, to: starts[i + 1] ?? words.length }));
-  }, [paragraphs, words.length]);
+  }, [words]);
 
   // Thousands of words: they render once, and the spoken one is marked directly instead of re-rendering every frame.
   const rangeStart = range?.start;
@@ -77,17 +79,22 @@ export function TranscriptPanel({ transcript, time, playing, canComment, range, 
   const body = useMemo(
     () =>
       blocks.map((b) => (
-        <p key={b.from}>
-          {words.slice(b.from, b.to).map((w, k) => (
-            <span
-              key={k}
-              data-i={b.from + k}
-              className={cn(FILLER.test(w.text) && "filler", rangeStart !== undefined && rangeEnd !== undefined && w.end > rangeStart && w.start < rangeEnd && "sel")}
-            >
-              {w.text}{" "}
-            </span>
-          ))}
-        </p>
+        <div key={b.from} className="para" data-p={b.from}>
+          <button type="button" className="at" data-at={b.from} title="Jump here">
+            {formatTime(words[b.from].start, false)}
+          </button>
+          <p>
+            {words.slice(b.from, b.to).map((w, k) => (
+              <span
+                key={k}
+                data-i={b.from + k}
+                className={cn(FILLER.test(w.text) && "filler", rangeStart !== undefined && rangeEnd !== undefined && w.end > rangeStart && w.start < rangeEnd && "sel")}
+              >
+                {w.text}{" "}
+              </span>
+            ))}
+          </p>
+        </div>
       )),
     [blocks, words, rangeStart, rangeEnd],
   );
@@ -97,6 +104,13 @@ export function TranscriptPanel({ transcript, time, playing, canComment, range, 
     el?.classList.add("on");
     return () => el?.classList.remove("on");
   }, [speaking, body]);
+
+  const paraAt = current >= 0 ? blocks.findLast((b) => b.from <= current)?.from : undefined;
+  useEffect(() => {
+    const el = paraAt !== undefined ? rootRef.current?.querySelector(`[data-p="${paraAt}"]`) : null;
+    el?.classList.add("now");
+    return () => el?.classList.remove("now");
+  }, [paraAt, body]);
 
   useEffect(() => {
     if (!playing || current < 0 || Date.now() - userScrolled.current < HOLD_SCROLL_MS) return;
@@ -120,6 +134,8 @@ export function TranscriptPanel({ transcript, time, playing, canComment, range, 
       onRange(words[from].start, Math.max(words[to].end, words[from].start + 0.1));
       return;
     }
+    const at = (e.target as Element).closest?.<HTMLElement>("[data-at]")?.dataset.at;
+    if (at !== undefined) return onSeek(words[Number(at)].start);
     const clicked = indexOf(e.target as Node);
     if (clicked !== undefined && (!sel || sel.isCollapsed)) onSeek(words[clicked].start);
   };
@@ -137,7 +153,7 @@ export function TranscriptPanel({ transcript, time, playing, canComment, range, 
   }
 
   return (
-    <div ref={rootRef} className="fc-transcript" onMouseUp={onMouseUp} onWheel={hold} onTouchMove={hold}>
+    <div ref={rootRef} className={cn("fc-transcript", paraAt !== undefined && "following")} onMouseUp={onMouseUp} onWheel={hold} onTouchMove={hold}>
       <p className="fc-caption hint">{canComment ? "Click a word to jump there. Select words to comment on them." : "Click a word to jump there."}</p>
       {body}
     </div>
