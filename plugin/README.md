@@ -23,7 +23,8 @@ What leaves your computer, and only to framejam.ai, npm or Hugging Face:
   `FRAMEJAM_NO_UPDATE_CHECK=1` to turn it off; that also turns off playbook and style updates).
 - The **Feedback** button sends the note you write, and your email if you add one, to framejam.ai.
 - The **Get updates** form sends the email you enter to framejam.ai, to send you release news.
-- If you press **Transcribe** and have no speech model yet, the app downloads one (574 MB) from Hugging Face.
+- If you press **Transcribe** and have no speech model yet, the app downloads one (574 MB) from Hugging Face, along
+  with a voice detection model (885 KB) that keeps music and silence from being transcribed.
   Transcription itself runs on your computer; your videos are never uploaded.
 
 Nothing is sent from your agent's conversation.
