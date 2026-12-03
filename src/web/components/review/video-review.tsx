@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Eraser, Maximize, MessageSquarePlus, Minimize, MousePointerClick, MoveHorizontal, Pause, PenLine, Play } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from "react";
 import { toast } from "sonner";
+import { Menu, MenuItem } from "@/components/menu";
 import { FeedbackDock, type Anchor } from "@/components/review/dock";
 import { burnFrame, DrawLayer, MAX_STROKES, type Stroke } from "@/components/review/drawing";
 import { Filmstrip, useTimelineZoom, ZoomControls, type Marker } from "@/components/review/filmstrip";
@@ -570,6 +571,19 @@ export function VideoReview({
                 {rate}×
               </button>
               <span className="fc-grow" />
+              {fullscreen && review.versions.length > 1 && (
+                <Menu label="Versions" trigger={
+                  <button type="button" className="fc-btn sm" aria-label="Versions" data-testid="fullscreen-version-menu">
+                    v{version.number}
+                  </button>
+                }>
+                  {review.versions.map((v) => (
+                    <MenuItem key={v.number} checked={v.number === version.number} onSelect={() => pickVersion(v.number)}>
+                      v{v.number}{v.note ? ` · ${v.note}` : ""}
+                    </MenuItem>
+                  ))}
+                </Menu>
+              )}
               <ZoomControls zoom={zoom} time={time} />
               <button type="button" className="fc-btn ghost icon sm round" aria-label="Previous frame" onClick={() => step(-1)}>
                 <ChevronLeft className="fc-i sm" />

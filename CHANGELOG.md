@@ -6,6 +6,10 @@ FrameJam Cloud grows from share links into a place to keep projects. Local Frame
 account. Free covers 3 shared projects with 30-day links and 2 cloud projects; Pro lifts the caps. You need this npm
 release for all of it.
 
+### Fixes
+
+- Switch versions from the full-screen video controls. Menus and keyboard shortcuts stay visible in full screen.
+
 ### Cloud projects
 
 - **`framejam cloud on|off`.** With cloud mode on and `framejam login` done, new projects live in your FrameJam Cloud

@@ -95,6 +95,7 @@ afterEach(() => {
   root = null;
   host.remove();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(document, "fullscreenElement");
 });
 
 async function flush() {
@@ -121,6 +122,55 @@ function typeInto(el: HTMLTextAreaElement, value: string) {
 }
 
 describe("review screens with a data source", () => {
+  it("keeps keyboard shortcuts inside full screen and follows an exit while open", async () => {
+    await renderReview("rev_video", fakeSource(videoReview()).source);
+    const fullscreen = host.querySelector<HTMLElement>(".fc-review")!;
+    let current: Element | null = fullscreen;
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => current });
+    act(() => document.dispatchEvent(new Event("fullscreenchange")));
+    act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true })));
+    await flush();
+    expect(fullscreen.querySelector(".fc-shortcuts")).not.toBeNull();
+    act(() => {
+      current = null;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    });
+    await flush();
+    expect(document.querySelector(".fc-shortcuts")).not.toBeNull();
+    expect(fullscreen.querySelector(".fc-shortcuts")).toBeNull();
+  });
+
+  it("switches versions inside full screen and portals to the page after exiting", async () => {
+    const review = videoReview();
+    review.versions.push({ number: 2, videoPath: "/renders/teaser-2.mp4", createdAt: at });
+    await renderReview("rev_video", fakeSource(review).source);
+    const fullscreen = host.querySelector<HTMLElement>(".fc-review")!;
+    let current: Element | null = null;
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => current });
+    const setFullscreen = (element: Element | null) => act(() => {
+      current = element;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    });
+    setFullscreen(fullscreen);
+    act(() => fullscreen.querySelector('[data-testid="fullscreen-version-menu"]')!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })));
+    await flush();
+    const menu = document.querySelector('[role="menu"]')!;
+    expect(menu).not.toBeNull();
+    expect(fullscreen.contains(menu)).toBe(true);
+    const older = [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.includes("v1"))!;
+    await act(async () => older.click());
+    await flush();
+    expect(host.querySelector("video")?.getAttribute("src")).toBe("fake://rev_video/v1.mp4");
+
+    setFullscreen(null);
+    await flush();
+    act(() => host.querySelector('[data-testid="version-menu"]')!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })));
+    await flush();
+    expect(document.querySelector('[role="menu"]')).not.toBeNull();
+    expect(fullscreen.querySelector('[role="menu"]')).toBeNull();
+  });
+
+
   it("render a video project from a fake data source", async () => {
     const fake = fakeSource(videoReview());
     await renderReview("rev_video", fake.source);

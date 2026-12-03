@@ -1,5 +1,6 @@
 import { DropdownMenu as M } from "radix-ui";
 import type { ReactNode } from "react";
+import { useFullscreenContainer } from "@/lib/fullscreen";
 import { cn } from "@/lib/utils";
 
 /** The design system's Menu: a popover of 36px rows. Destructive items go last. */
@@ -14,10 +15,11 @@ export function Menu({
   align?: "start" | "end";
   label?: string;
 }) {
+  const container = useFullscreenContainer();
   return (
     <M.Root modal={false}>
       <M.Trigger asChild>{trigger}</M.Trigger>
-      <M.Portal>
+      <M.Portal container={container}>
         <M.Content className="fc-menu fc-menu-pop" align={align} sideOffset={6} aria-label={label}>
           {children}
         </M.Content>

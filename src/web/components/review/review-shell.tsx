@@ -13,6 +13,7 @@ import { ShareStatus } from "@/components/review/share-status";
 import type { ReviewState } from "@/components/review/use-review";
 import { copyText, relativeTime, thumbUrl, type Review, type ReviewComment, type ReviewVersion } from "@/lib/api";
 import type { ReviewDataSource } from "@/lib/data-source";
+import { useFullscreenContainer } from "@/lib/fullscreen";
 import { cn, MOD_KEY } from "@/lib/utils";
 
 /** Below this width the comments sit under the video and the page scrolls; in full screen the sidebar slides over it. */
@@ -77,6 +78,7 @@ export type Shortcut = [label: string, keys: string[]];
 
 /** Keyboard button that lists every shortcut; `?` opens it too. */
 function ShortcutsButton({ shortcuts }: { shortcuts: Shortcut[] }) {
+  const container = useFullscreenContainer();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -95,7 +97,7 @@ function ShortcutsButton({ shortcuts }: { shortcuts: Shortcut[] }) {
           <Keyboard className="fc-i sm" />
         </button>
       </Popover.Trigger>
-      <Popover.Portal>
+      <Popover.Portal container={container}>
         <Popover.Content className="fc-menu fc-shortcuts" align="end" sideOffset={6}>
           <div className="t">Keyboard shortcuts</div>
           <dl>
