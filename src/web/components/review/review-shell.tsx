@@ -9,6 +9,7 @@ import { Handoff } from "@/components/review/dock";
 import type { ReviewState } from "@/components/review/use-review";
 import { copyText, relativeTime, type Review, type ReviewComment, type ReviewVersion } from "@/lib/api";
 import type { ReviewDataSource } from "@/lib/data-source";
+import { useFullscreenContainer } from "@/lib/fullscreen";
 import { cn, MOD_KEY } from "@/lib/utils";
 
 /** Below this width the sidebar slides over the stage instead of taking a column. */
@@ -60,6 +61,7 @@ export type Shortcut = [label: string, keys: string[]];
 
 /** Keyboard button that lists every shortcut; `?` opens it too. */
 function ShortcutsButton({ shortcuts }: { shortcuts: Shortcut[] }) {
+  const container = useFullscreenContainer();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -78,7 +80,7 @@ function ShortcutsButton({ shortcuts }: { shortcuts: Shortcut[] }) {
           <Keyboard className="fc-i sm" />
         </button>
       </Popover.Trigger>
-      <Popover.Portal>
+      <Popover.Portal container={container}>
         <Popover.Content className="fc-menu fc-shortcuts" align="end" sideOffset={6}>
           <div className="t">Keyboard shortcuts</div>
           <dl>
@@ -209,7 +211,7 @@ export function ReviewHeader({
       <Menu
         label="Versions and more"
         trigger={
-          <button type="button" className="fc-btn sm" aria-label="Versions and more">
+          <button type="button" className="fc-btn sm" aria-label="Versions and more" data-testid="version-menu">
             v{version.number} <ChevronDown className="fc-i xs" />
           </button>
         }

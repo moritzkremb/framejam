@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { BackHeader } from "@/components/header";
+import { Menu, MenuItem } from "@/components/menu";
 import { FeedbackDock, type Anchor } from "@/components/review/dock";
 import { Filmstrip, useTimelineZoom, ZoomControls, type Marker } from "@/components/review/filmstrip";
 import { Player, type FloatingNote, type MediaController, type Pin } from "@/components/review/player";
@@ -427,6 +428,19 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
                 {rate}×
               </button>
               <span className="fc-grow" />
+              {fullscreen && review.versions.length > 1 && (
+                <Menu label="Versions" trigger={
+                  <button type="button" className="fc-btn sm" aria-label="Versions" data-testid="fullscreen-version-menu">
+                    v{version.number}
+                  </button>
+                }>
+                  {review.versions.map((v) => (
+                    <MenuItem key={v.number} checked={v.number === version.number} onSelect={() => pickVersion(v.number)}>
+                      v{v.number}{v.note ? ` · ${v.note}` : ""}
+                    </MenuItem>
+                  ))}
+                </Menu>
+              )}
               <ZoomControls zoom={zoom} time={time} />
               <button type="button" className="fc-btn ghost icon sm round" aria-label="Previous frame" onClick={() => step(-1)}>
                 <ChevronLeft className="fc-i sm" />
