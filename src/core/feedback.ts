@@ -50,6 +50,8 @@ export interface AgentComment {
   resolution?: ReviewComment["resolution"];
   /** Spoken, not typed: `text` is the verbatim transcript. */
   voice?: AgentVoice;
+  /** The user rewrote these words in the transcript: change what is said in this range from `original` to `replacement`. */
+  wordEdit?: { original: string; replacement: string };
 }
 
 export interface AgentVoice {
@@ -123,6 +125,7 @@ export async function toAgentComment(store: Store, baseUrl: string, review: Revi
     thumbnailUrl: c.thumbnail ? `${baseUrl}/api/reviews/${review.id}/thumbs/${c.thumbnail}` : undefined,
     resolution: c.resolution,
     voice: c.voice ? await toAgentVoice(store, baseUrl, review, c.voice) : undefined,
+    wordEdit: c.wordEdit,
   };
 }
 
@@ -246,7 +249,9 @@ export async function feedbackPrompt(
     if (a.position) lines.push(`  - Pinned at ${a.position.description}`);
     if (c.element) lines.push(...describeElement(c.element));
     if (a.panel?.caption) lines.push(`  - Panel caption: ${a.panel.caption}`);
-    if (a.spoken) lines.push(`  - Spoken in this range: “${a.spoken}”`);
+    if (a.wordEdit) {
+      lines.push(`  - Wording change, made in the transcript. Replace “${a.wordEdit.original}” with “${a.wordEdit.replacement}” in the script, voiceover and captions.`);
+    } else if (a.spoken) lines.push(`  - Spoken in this range: “${a.spoken}”`);
     if (a.spokenAround) lines.push(`  - Spoken around then: “${a.spokenAround}”`);
     if (a.thumbnailPath) lines.push(`  - ${a.panel ? "Panel" : "Frame"}${a.position ? " with pin" : ""}: ${a.thumbnailUrl} (file: \`${a.thumbnailPath}\`)`);
     lines.push(...voiceLines(a));

@@ -242,14 +242,34 @@ export function VideoReview({
       seek(c.time);
     }
   };
-  const commentOnRange = (start: number, end: number) => {
+  const commentOnRange = (start: number, end: number, opts: { focus?: boolean } = {}) => {
     ctrl?.pause();
     setAnchor({ kind: "range", time: start, endTime: end });
     setWhole(false);
     setDrawOn(false);
     setStrokes([]);
     setSelectedId(null);
-    focusBox();
+    if (opts.focus !== false) focusBox();
+  };
+
+  /** Saves words rewritten in the transcript as a range comment carrying the change. */
+  const addWordEdit = async (change: { start: number; end: number; original: string; replacement: string }) => {
+    try {
+      const c = await data.addComment(review.id, {
+        version: version.number,
+        time: change.start,
+        endTime: change.end,
+        text: `Say “${change.replacement}” instead of “${change.original}”.`,
+        wordEdit: { original: change.original, replacement: change.replacement },
+      });
+      reset();
+      setSelectedId(c.id);
+      await load();
+      return true;
+    } catch (e) {
+      toast.error((e as Error).message);
+      return false;
+    }
   };
 
   const selectById = (cid: string) => {
@@ -634,8 +654,11 @@ export function VideoReview({
                 onRange={(start, end) => {
                   seek(start);
                   zoom.focus(start, end);
-                  commentOnRange(start, end);
+                  // The local app opens a rewrite box on the words, which takes the keyboard instead of the comment box.
+                  commentOnRange(start, end, { focus: Boolean(guest) });
                 }}
+                onWordEdit={guest ? undefined : addWordEdit}
+                onCommentInstead={guest ? undefined : focusBox}
               />
             ) : (
               transcription ? <TranscriptionState transcription={transcription} /> : version?.transcript && <div className="fc-transcript" />

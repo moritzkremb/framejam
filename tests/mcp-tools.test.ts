@@ -210,6 +210,28 @@ describe("wait_for_feedback", () => {
     expect(result.content[1].text).toContain("  - Spoken in this range: “Welcome to the launch.”");
   });
 
+  it("hands the agent a wording change made in the transcript", async () => {
+    const transcriptPath = path.join(fx.root, "v1.srt");
+    fs.writeFileSync(transcriptPath, "1\n00:00:00,000 --> 00:00:02,000\nWelcome to the launch.\n");
+    const { reviewId } = await open({ transcriptPath });
+    const edit = fx.store.addComment(reviewId, {
+      time: 0.1,
+      endTime: 1.9,
+      text: "Say “Welcome to the show.” instead of “Welcome to the launch.”.",
+      wordEdit: { original: " Welcome to the launch. ", replacement: "Welcome to the show." },
+    });
+    expect(edit.wordEdit).toEqual({ original: "Welcome to the launch.", replacement: "Welcome to the show." });
+    // Unchanged words, or a change without a range, carry no wording change.
+    expect(fx.store.addComment(reviewId, { time: 0.1, endTime: 1.9, text: "Same", wordEdit: { original: "a", replacement: "a" } }).wordEdit).toBeUndefined();
+    expect(fx.store.addComment(reviewId, { time: 0.1, text: "Point", wordEdit: { original: "a", replacement: "b" } }).wordEdit).toBeUndefined();
+    fx.store.submit(reviewId);
+    const result = await mcp.call("wait_for_feedback", { reviewId, timeoutSeconds: 1 });
+    const { comments } = parse(result);
+    expect(comments.find((c: { id: string }) => c.id === edit.id).wordEdit).toEqual({ original: "Welcome to the launch.", replacement: "Welcome to the show." });
+    const prompt = result.content[1].text!;
+    expect(prompt).toContain("  - Wording change, made in the transcript. Replace “Welcome to the launch.” with “Welcome to the show.”");
+  });
+
   it("returns immediately when feedback was sent before the agent started waiting", async () => {
     const { reviewId } = await open();
     fx.store.addComment(reviewId, { time: 0.5, text: "Logo is too small" });

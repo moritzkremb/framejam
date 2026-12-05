@@ -13,6 +13,7 @@ import type {
   ReviewVersion,
   VideoPick,
   VoiceComment,
+  WordEdit,
 } from "./types.ts";
 import type { Transcript } from "./transcript.ts";
 
@@ -77,6 +78,8 @@ export interface NewCommentInput {
   fromVersion?: number;
   /** A spoken comment from a share link: `text` is its transcript. Point frames are saved with `saveThumbnail(…, point)`. */
   voice?: VoiceComment;
+  /** A wording change made in the transcript (range comments only). */
+  wordEdit?: WordEdit;
 }
 
 export interface AppState {

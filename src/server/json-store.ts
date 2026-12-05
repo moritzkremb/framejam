@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { FeedbackBatch, PickKind, Review, ReviewComment, ReviewVersion, VideoPick } from "../core/types.ts";
+import type { FeedbackBatch, PickKind, Review, ReviewComment, ReviewVersion, VideoPick, WordEdit } from "../core/types.ts";
 import type { Transcript } from "../core/transcript.ts";
 import { safeJoin } from "./files.ts";
 import { type CatalogConfig, type CatalogSnapshot, catalogConfig, readSnapshot } from "./catalog.ts";
@@ -72,6 +72,17 @@ function readJson<T>(file: string): T | undefined {
  * JSON-file store. Every call re-reads from disk so several FrameJam processes
  * (e.g. one stdio MCP server per harness plus the web server) stay consistent.
  */
+const MAX_WORD_EDIT = 4000;
+
+/** Keeps a wording change only when it has the original words and actually changes them. */
+function cleanWordEdit(edit: WordEdit | undefined): WordEdit | undefined {
+  if (!edit || typeof edit.original !== "string" || typeof edit.replacement !== "string") return undefined;
+  const original = edit.original.trim().slice(0, MAX_WORD_EDIT);
+  const replacement = edit.replacement.trim().slice(0, MAX_WORD_EDIT);
+  if (!original || original === replacement) return undefined;
+  return { original, replacement };
+}
+
 export class JsonStore implements Store {
   readonly root: string;
   readonly presets: PresetLibrary;
@@ -382,6 +393,7 @@ export class JsonStore implements Store {
         cloudId: input.cloudId || undefined,
         fromVersion: input.fromVersion !== undefined && input.fromVersion !== version ? input.fromVersion : undefined,
         voice: input.voice ? { ...input.voice, points: input.voice.points.map((p) => ({ ...p, frame: undefined })) } : undefined,
+        wordEdit: hasRange && !input.wholeVideo ? cleanWordEdit(input.wordEdit) : undefined,
       };
       review.comments.push(comment);
     });

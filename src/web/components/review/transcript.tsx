@@ -56,11 +56,19 @@ interface PanelProps {
   range: { start: number; end: number } | null;
   onSeek(t: number): void;
   onRange(start: number, end: number): void;
+  /** Rewriting selected words in place saves a wording change. Without it, selecting only comments on the range. */
+  onWordEdit?(change: { start: number; end: number; original: string; replacement: string }): Promise<boolean>;
+  /** Leave the selected words as a range and write an ordinary comment instead. */
+  onCommentInstead?(): void;
 }
 
 /** The transcript as paragraphs. Click a word to jump there; select words to comment on them. */
-export function TranscriptPanel({ transcript, time, playing, canComment, range, onSeek, onRange }: PanelProps) {
+export function TranscriptPanel({ transcript, time, playing, canComment, range, onSeek, onRange, onWordEdit, onCommentInstead }: PanelProps) {
   const { words, paragraphs } = transcript;
+  const [edit, setEdit] = useState<{ from: number; to: number; original: string; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  // The editor belongs to the range it was opened on; a new range elsewhere (filmstrip, Escape) closes it.
+  const editOpen = edit && range && words[edit.from]!.start === range.start ? edit : null;
   const rootRef = useRef<HTMLDivElement>(null);
   const userScrolled = useRef(0);
   const current = wordIndexAt(words, time);
@@ -118,6 +126,13 @@ export function TranscriptPanel({ transcript, time, playing, canComment, range, 
       const to = Math.max(a, b);
       sel!.removeAllRanges();
       onRange(words[from].start, Math.max(words[to].end, words[from].start + 0.1));
+      if (onWordEdit) {
+        const original = words
+          .slice(from, to + 1)
+          .map((w) => w.text)
+          .join(" ");
+        setEdit({ from, to, original, text: original });
+      }
       return;
     }
     const clicked = indexOf(e.target as Node);
@@ -127,6 +142,65 @@ export function TranscriptPanel({ transcript, time, playing, canComment, range, 
   const hold = () => {
     userScrolled.current = Date.now();
   };
+
+  const saveEdit = async () => {
+    if (!editOpen || !onWordEdit || saving) return;
+    const replacement = editOpen.text.trim();
+    if (!replacement || replacement === editOpen.original) return;
+    setSaving(true);
+    try {
+      const start = words[editOpen.from]!.start;
+      const ok = await onWordEdit({ start, end: Math.max(words[editOpen.to]!.end, start + 0.1), original: editOpen.original, replacement });
+      if (ok) setEdit(null);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const editor = editOpen && (
+    <div className="fc-word-edit" data-testid="word-edit" onMouseUp={(e) => e.stopPropagation()}>
+      <textarea
+        autoFocus
+        aria-label="Say instead"
+        value={editOpen.text}
+        rows={Math.min(6, Math.max(2, Math.ceil(editOpen.text.length / 40)))}
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => setEdit({ ...editOpen, text: e.target.value })}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            void saveEdit();
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            setEdit(null);
+          }
+        }}
+      />
+      <div className="fc-row">
+        <span className="hint">Type what it should say. Enter saves.</span>
+        <span className="fc-grow" />
+        {onCommentInstead && (
+          <button
+            type="button"
+            className="fc-btn ghost sm"
+            onClick={() => {
+              setEdit(null);
+              onCommentInstead();
+            }}
+          >
+            Comment instead
+          </button>
+        )}
+        <button type="button" className="fc-btn sm" disabled={saving || !editOpen.text.trim() || editOpen.text.trim() === editOpen.original} onClick={() => void saveEdit()}>
+          Save change
+        </button>
+      </div>
+    </div>
+  );
+
+  // The editor goes under the paragraph holding the last selected word.
+  const editAfter = editOpen ? blocks.findIndex((b) => editOpen.to >= b.from && editOpen.to < b.to) : -1;
 
   if (!words.length) {
     return (
@@ -138,8 +212,12 @@ export function TranscriptPanel({ transcript, time, playing, canComment, range, 
 
   return (
     <div ref={rootRef} className="fc-transcript" onMouseUp={onMouseUp} onWheel={hold} onTouchMove={hold}>
-      <p className="fc-caption hint">{canComment ? "Click a word to jump there. Select words to comment on them." : "Click a word to jump there."}</p>
-      {body}
+      <p className="fc-caption hint">
+        {canComment ? (onWordEdit ? "Click a word to jump there. Select words to rewrite them or comment on them." : "Click a word to jump there. Select words to comment on them.") : "Click a word to jump there."}
+      </p>
+      {editAfter < 0
+        ? body
+        : body.map((p, i) => (i === editAfter ? [p, <div key="edit">{editor}</div>] : p))}
     </div>
   );
 }

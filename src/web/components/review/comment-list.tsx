@@ -1,6 +1,7 @@
 import { Check, Mic, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Menu, MenuItem } from "@/components/menu";
+import { diffWords } from "../../../core/transcript";
 import { splitTranscript } from "../../../core/voice";
 import { formatTime, type ReviewComment } from "@/lib/api";
 import { elementLabel } from "@/lib/live-preview";
@@ -60,6 +61,20 @@ function VoiceBody({ comment, frameUrl, onPoint }: { comment: ReviewComment; fra
       )}
       {voice.audioUrl && <audio className="fc-voice-audio" controls preload="none" src={voice.audioUrl} data-testid="voice-audio" onClick={(e) => e.stopPropagation()} />}
     </div>
+  );
+}
+
+/** A wording change from the transcript: removed words struck out, new words marked. */
+function WordEditBody({ edit }: { edit: NonNullable<ReviewComment["wordEdit"]> }) {
+  return (
+    <p className="body fc-word-diff" data-testid="word-diff" title={`Was: “${edit.original}”`}>
+      {diffWords(edit.original, edit.replacement).map((part, i) => {
+        const text = `${part.text} `;
+        if (part.op === "del") return <del key={i}>{text}</del>;
+        if (part.op === "ins") return <ins key={i}>{text}</ins>;
+        return <span key={i}>{text}</span>;
+      })}
+    </p>
   );
 }
 
@@ -125,6 +140,8 @@ function CommentItem({
         </div>
         {comment.voice ? (
           <VoiceBody comment={comment} frameUrl={frameUrl} onPoint={onPoint} />
+        ) : comment.wordEdit ? (
+          <WordEditBody edit={comment.wordEdit} />
         ) : editing ? (
           <div className="fc-edit" onClick={(e) => e.stopPropagation()}>
             <textarea
@@ -184,7 +201,7 @@ function CommentItem({
               </button>
             }
           >
-            {!comment.voice && (
+            {!comment.voice && !comment.wordEdit && (
               <MenuItem icon={<Pencil className="fc-i sm" />} onSelect={() => setEditing(true)}>
                 Edit
               </MenuItem>
