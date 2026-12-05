@@ -312,6 +312,9 @@ a { color: inherit; }
 .fc-rshell { height: 100dvh; }
 .fc-review { --side-w: clamp(280px, 30vw, 380px); position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w); overflow: hidden; }
 .fc-review.railed { grid-template-columns: minmax(0, 1fr) 56px; }
+.fc-side-resize { position: absolute; top: 0; bottom: 0; right: var(--side-w); z-index: 6; width: 10px; transform: translateX(50%); cursor: col-resize; touch-action: none; }
+.fc-side-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background-color .15s; }
+.fc-side-resize:hover::after, .fc-side-resize:active::after { background: var(--accent-text); }
 .fc-stage { min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; gap: var(--space-3); padding: var(--space-4); overflow: hidden auto; }
 .fc-stage > * { flex: none; width: 100%; max-width: var(--content-w, 1100px); margin-left: auto; margin-right: auto; }
 .fc-stage > .fc-player { max-width: none; }
@@ -484,6 +487,9 @@ a { color: inherit; }
 .fc-zoom { display: flex; align-items: center; gap: 2px; }
 .fc-rate { min-width: 44px; padding: 0 6px; font: 500 12px/1 var(--font-mono); color: var(--text-2); }
 .fc-rate.on { color: var(--text); }
+.fc-keys-hint { margin-left: 8px; color: var(--text-3); font: 400 12px/1 var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.fc-keys-hint kbd { display: inline-block; min-width: 16px; margin: 0 1px; padding: 2px 4px; border-radius: 4px; background: var(--surface-2); color: var(--text-2); font: 500 11px/1 var(--font-mono); text-align: center; }
+@media (max-width: 1100px) { .fc-keys-hint { display: none; } }
 .fc-zoom .lvl { min-width: 36px; padding: 0 6px; font: 500 11px/1 var(--font-mono); color: var(--text-2); }
 .fc-hover-time { position: absolute; bottom: calc(100% + 4px); z-index: 4; transform: translateX(-50%); padding: 2px 6px; border-radius: 6px; background: var(--surface-3); color: var(--text); font: 500 11px/14px var(--font-mono); pointer-events: none; white-space: nowrap; }
 .fc-scale { gap: 8px; align-items: center; }

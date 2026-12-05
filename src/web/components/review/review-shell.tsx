@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Clock, Columns2, Copy, Download, Keyboard, Loader2, MessageSquare, X } from "lucide-react";
 import { Popover } from "radix-ui";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { toast } from "sonner";
 import { BackHeader } from "@/components/header";
 import { UploadState } from "@/components/review/upload-state";
@@ -58,6 +58,79 @@ export function useSidebar(width: number, fullscreen = false) {
     return () => window.removeEventListener("keydown", onKey);
   });
   return { overlay, stacked, open, setOpen, openForFullscreen: () => setFullscreenOpen(true) };
+}
+
+const SIDE_W_KEY = "framejam:side-w";
+const SIDE_MIN = 280;
+/** The video keeps at least this much room when the sidebar is dragged wider. */
+const STAGE_MIN = 420;
+
+function readSideWidth(): number | null {
+  try {
+    const n = Number(localStorage.getItem(SIDE_W_KEY));
+    return Number.isFinite(n) && n >= SIDE_MIN ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The sidebar's width when the user dragged the divider (remembered), or null for the default. `handle` is the
+ * divider to put inside the review container; double-click it to go back to the default.
+ */
+export function useSideWidth(containerRef: RefObject<HTMLElement | null>, enabled: boolean) {
+  const [width, setWidth] = useState<number | null>(readSideWidth);
+  const save = (w: number | null) => {
+    try {
+      if (w === null) localStorage.removeItem(SIDE_W_KEY);
+      else localStorage.setItem(SIDE_W_KEY, String(Math.round(w)));
+    } catch {
+      /* private mode */
+    }
+  };
+  const clamp = (w: number) => {
+    const total = containerRef.current?.getBoundingClientRect().width ?? 0;
+    return Math.max(SIDE_MIN, Math.min(w, total - STAGE_MIN));
+  };
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const box = containerRef.current?.getBoundingClientRect();
+    if (!box) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    let last = width;
+    const move = (ev: PointerEvent) => {
+      last = clamp(box.right - ev.clientX);
+      setWidth(last);
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      save(last);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+  const handle = enabled ? (
+    <div
+      className="fc-side-resize"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Drag to resize the sidebar; double-click to reset"
+      title="Drag to resize · double-click to reset"
+      data-testid="side-resize"
+      onPointerDown={onPointerDown}
+      onDoubleClick={() => {
+        setWidth(null);
+        save(null);
+      }}
+    />
+  ) : null;
+  // The video keeps its minimum even when the window shrinks after a drag.
+  const style = enabled && width !== null ? ({ "--side-w": `max(${SIDE_MIN}px, min(${width}px, calc(100% - ${STAGE_MIN}px)))` } as CSSProperties) : undefined;
+  return { style, handle };
 }
 
 /** Whether the stage has the comments rail beside it instead of the sidebar. */
