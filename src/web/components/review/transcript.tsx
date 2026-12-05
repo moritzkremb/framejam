@@ -177,8 +177,8 @@ export function TranscriptPanel({ transcript, time, playing, canComment, range, 
           }
         }}
       />
+      <span className="hint">Type what it should say. Enter saves, Esc closes.</span>
       <div className="fc-row">
-        <span className="hint">Type what it should say. Enter saves.</span>
         <span className="fc-grow" />
         {onCommentInstead && (
           <button
