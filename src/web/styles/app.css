@@ -441,13 +441,23 @@ a { color: inherit; }
 .fc-transcript [data-i]:hover { background: var(--surface-2); }
 .fc-transcript .filler { font-style: italic; color: var(--text-3); }
 .fc-transcript .on { background: var(--surface-3); box-shadow: 0 0 0 1px var(--surface-3); }
-.fc-transcript [data-i].sel { background: rgba(212, 255, 58, .18); box-shadow: none; }
-.fc-transcript [data-i].sel.on { background: rgba(212, 255, 58, .32); box-shadow: 0 0 0 1px rgba(212, 255, 58, .32); }
-.fc-word-edit { display: flex; flex-direction: column; gap: 6px; margin: -4px 0 2px; }
-.fc-word-edit textarea { width: 100%; resize: vertical; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(212, 255, 58, .5); background: var(--surface-2); color: var(--text); font: 400 14px/22px var(--font-sans); outline: none; }
-.fc-word-edit .fc-row { display: flex; align-items: center; gap: 6px; }
+.fc-transcript [data-i].sel { background: color-mix(in srgb, var(--accent-text) 22%, transparent); box-shadow: none; }
+.fc-transcript [data-i].sel.on { background: color-mix(in srgb, var(--accent-text) 36%, transparent); box-shadow: none; }
 .fc-word-diff del { color: var(--text-3); text-decoration: line-through; }
-.fc-word-diff ins { text-decoration: none; background: rgba(212, 255, 58, .18); border-radius: 3px; }
+.fc-word-diff ins { text-decoration: none; background: var(--accent-soft); box-shadow: inset 0 -1.5px 0 var(--accent-text); border-radius: 2px; }
+/* Tracked changes in the transcript */
+.fc-tc-bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 4px 0 6px; background: var(--bg); }
+.fc-tc-bar .hint { flex: 1 1 180px; }
+.fc-seg { display: inline-flex; padding: 2px; border-radius: var(--radius-full); background: var(--surface-2); }
+.fc-seg button { border: 0; background: none; padding: 3px 10px; border-radius: var(--radius-full); color: var(--text-2); font: 500 12px/16px var(--font-sans); }
+.fc-seg button[aria-pressed="true"] { background: var(--surface-3); color: var(--text); }
+.fc-tc { border-radius: 3px; }
+.fc-tc.editable { cursor: text; }
+.fc-tc del { color: var(--text-3); text-decoration: line-through; text-decoration-color: var(--danger, currentColor); }
+.fc-tc ins { text-decoration: none; background: var(--accent-soft); box-shadow: inset 0 -1.5px 0 var(--accent-text); border-radius: 2px; }
+.fc-tc.clean { box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent-text) 55%, transparent); }
+.fc-tc.editable:hover { background: var(--surface-2); }
+.fc-tc-input { padding: 1px 3px; border-radius: 4px; outline: 1.5px solid var(--accent-text); background: var(--accent-soft); color: var(--text); white-space: pre-wrap; }
 .fc-notes { display: flex; flex-direction: column; gap: 12px; padding: 2px 4px; min-width: 0; }
 .fc-notes-h { font: 500 12px/16px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
 .fc-notes-line { margin: 0; font: 500 14px/20px var(--font-sans); color: var(--text); }

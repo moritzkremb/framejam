@@ -19,7 +19,7 @@ import {
   type Shortcut,
   type SidebarTab,
 } from "@/components/review/review-shell";
-import { TranscriptionState, TranscriptPanel, useTranscript, useTranscription } from "@/components/review/transcript";
+import { TranscriptionState, TranscriptPanel, useTranscript, useTranscription, type WordEditChange } from "@/components/review/transcript";
 import type { ReviewState } from "@/components/review/use-review";
 import { hasHandoff, VersionNotes } from "@/components/review/version-notes";
 import { canRecordVoice, useVoiceRecorder, VoiceButton, type VoiceLook } from "@/components/review/voice";
@@ -252,18 +252,24 @@ export function VideoReview({
     if (opts.focus !== false) focusBox();
   };
 
-  /** Saves words rewritten in the transcript as a range comment carrying the change. */
-  const addWordEdit = async (change: { start: number; end: number; original: string; replacement: string }) => {
+  /**
+   * Saves words typed over in the transcript as a range comment carrying the change. Earlier changes inside the range
+   * are folded into it; typing the original words back just removes them.
+   */
+  const addWordEdit = async (change: WordEditChange) => {
     try {
-      const c = await data.addComment(review.id, {
-        version: version.number,
-        time: change.start,
-        endTime: change.end,
-        text: `Say “${change.replacement}” instead of “${change.original}”.`,
-        wordEdit: { original: change.original, replacement: change.replacement },
-      });
+      for (const id of change.replaces) await data.deleteComment(review.id, id);
+      if (change.replacement !== change.original) {
+        const c = await data.addComment(review.id, {
+          version: version.number,
+          time: change.start,
+          endTime: change.end,
+          text: change.replacement ? `Say “${change.replacement}” instead of “${change.original}”.` : `Cut “${change.original}”.`,
+          wordEdit: { original: change.original, replacement: change.replacement },
+        });
+        setSelectedId(c.id);
+      }
       reset();
-      setSelectedId(c.id);
       await load();
       return true;
     } catch (e) {
@@ -402,7 +408,7 @@ export function VideoReview({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (target.closest("input, textarea, [contenteditable=true], [role=dialog]") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (target.closest("input, textarea, [contenteditable=true], [contenteditable=\"\"], [role=dialog]") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === " " || e.key === "k") {
         e.preventDefault();
         togglePlay();
@@ -657,6 +663,7 @@ export function VideoReview({
                   // The local app opens a rewrite box on the words, which takes the keyboard instead of the comment box.
                   commentOnRange(start, end, { focus: Boolean(guest) });
                 }}
+                comments={comments}
                 onWordEdit={guest ? undefined : addWordEdit}
                 onCommentInstead={guest ? undefined : focusBox}
               />

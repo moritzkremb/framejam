@@ -224,9 +224,11 @@ describe("wait_for_feedback", () => {
     // Unchanged words, or a change without a range, carry no wording change.
     expect(fx.store.addComment(reviewId, { time: 0.1, endTime: 1.9, text: "Same", wordEdit: { original: "a", replacement: "a" } }).wordEdit).toBeUndefined();
     expect(fx.store.addComment(reviewId, { time: 0.1, text: "Point", wordEdit: { original: "a", replacement: "b" } }).wordEdit).toBeUndefined();
+    fx.store.addComment(reviewId, { time: 0.1, endTime: 1.0, text: "Cut", wordEdit: { original: "Welcome", replacement: "" } });
     fx.store.submit(reviewId);
     const result = await mcp.call("wait_for_feedback", { reviewId, timeoutSeconds: 1 });
     const { comments } = parse(result);
+    expect(result.content[1].text).toContain("  - Wording change, made in the transcript. Cut “Welcome” from the script");
     expect(comments.find((c: { id: string }) => c.id === edit.id).wordEdit).toEqual({ original: "Welcome to the launch.", replacement: "Welcome to the show." });
     const prompt = result.content[1].text!;
     expect(prompt).toContain("  - Wording change, made in the transcript. Replace “Welcome to the launch.” with “Welcome to the show.”");

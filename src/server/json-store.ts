@@ -79,6 +79,7 @@ function cleanWordEdit(edit: WordEdit | undefined): WordEdit | undefined {
   if (!edit || typeof edit.original !== "string" || typeof edit.replacement !== "string") return undefined;
   const original = edit.original.trim().slice(0, MAX_WORD_EDIT);
   const replacement = edit.replacement.trim().slice(0, MAX_WORD_EDIT);
+  // An empty replacement cuts the words.
   if (!original || original === replacement) return undefined;
   return { original, replacement };
 }

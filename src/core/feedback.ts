@@ -250,7 +250,11 @@ export async function feedbackPrompt(
     if (c.element) lines.push(...describeElement(c.element));
     if (a.panel?.caption) lines.push(`  - Panel caption: ${a.panel.caption}`);
     if (a.wordEdit) {
-      lines.push(`  - Wording change, made in the transcript. Replace “${a.wordEdit.original}” with “${a.wordEdit.replacement}” in the script, voiceover and captions.`);
+      lines.push(
+        a.wordEdit.replacement
+          ? `  - Wording change, made in the transcript. Replace “${a.wordEdit.original}” with “${a.wordEdit.replacement}” in the script, voiceover and captions.`
+          : `  - Wording change, made in the transcript. Cut “${a.wordEdit.original}” from the script, voiceover and captions.`,
+      );
     } else if (a.spoken) lines.push(`  - Spoken in this range: “${a.spoken}”`);
     if (a.spokenAround) lines.push(`  - Spoken around then: “${a.spokenAround}”`);
     if (a.thumbnailPath) lines.push(`  - ${a.panel ? "Panel" : "Frame"}${a.position ? " with pin" : ""}: ${a.thumbnailUrl} (file: \`${a.thumbnailPath}\`)`);
