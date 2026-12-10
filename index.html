@@ -9,6 +9,13 @@
     <meta name="theme-color" content="#0c0c0d" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FrameJam</title>
+    <script>
+      try {
+        var t = localStorage.getItem("framejam.theme");
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

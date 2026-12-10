@@ -15,11 +15,12 @@ import {
   ReviewHeader,
   ReviewSidebar,
   showComments,
+  useSideWidth,
   useSidebar,
   type Shortcut,
   type SidebarTab,
 } from "@/components/review/review-shell";
-import { TranscriptionState, TranscriptPanel, useTranscript, useTranscription } from "@/components/review/transcript";
+import { TranscriptionState, TranscriptPanel, useTranscript, useTranscription, type WordEditChange } from "@/components/review/transcript";
 import type { ReviewState } from "@/components/review/use-review";
 import { hasHandoff, VersionNotes } from "@/components/review/version-notes";
 import { canRecordVoice, useVoiceRecorder, VoiceButton, type VoiceLook } from "@/components/review/voice";
@@ -35,8 +36,9 @@ const shortcuts = (guest: boolean): Shortcut[] => [
   ["Change playback speed", ["S"]],
   ["Full screen", ["F"]],
   ["Show or hide comments", [MOD_KEY, "B"]],
-  ["Previous or next frame", ["←", "→"]],
-  ["Jump 1 second", [SHIFT_KEY, "←", "→"]],
+  ["Previous or next word (frame without a transcript)", ["←", "→"]],
+  ["Previous or next frame", [SHIFT_KEY, "←", "→"]],
+  ["Jump 1 second", ["⌥", "←", "→"]],
   ["Comment at this moment", ["C"]],
   ["Comment on the whole video", ["W"]],
   ["Add comment", ["↩"]],
@@ -110,6 +112,7 @@ export function VideoReview({
   const watchRef = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const side = useSidebar(width, fullscreen);
+  const sideWidth = useSideWidth(watchRef, !side.stacked && side.open && !side.overlay);
   const [sideTab, setSideTab] = useState<SidebarTab>("comments");
   const transcript = useTranscript(data, review.id, version);
   const transcription = useTranscription(data, review.id, version);
@@ -188,6 +191,27 @@ export function VideoReview({
     setTime(t);
   };
 
+  /** Moves to the start of the next or previous spoken word; from inside a word, back goes to its own start first. */
+  const stepWord = (dir: 1 | -1) => {
+    const words = transcript?.words;
+    if (!ctrl || !words?.length) return;
+    const t = ctrl.getTime();
+    let target: number | undefined;
+    if (dir > 0) target = words.find((w) => w.start > t + 0.02)?.start;
+    else {
+      for (let i = words.length - 1; i >= 0; i--) {
+        if (words[i]!.start < t - 0.15) {
+          target = words[i]!.start;
+          break;
+        }
+      }
+      target ??= 0;
+    }
+    if (target === undefined) return;
+    seek(target);
+    zoom.focus(target);
+  };
+
   const step = (frames: number) => {
     if (!ctrl) return;
     ctrl.pause();
@@ -242,14 +266,40 @@ export function VideoReview({
       seek(c.time);
     }
   };
-  const commentOnRange = (start: number, end: number) => {
+  const commentOnRange = (start: number, end: number, opts: { focus?: boolean } = {}) => {
     ctrl?.pause();
     setAnchor({ kind: "range", time: start, endTime: end });
     setWhole(false);
     setDrawOn(false);
     setStrokes([]);
     setSelectedId(null);
-    focusBox();
+    if (opts.focus !== false) focusBox();
+  };
+
+  /**
+   * Saves words typed over in the transcript as a range comment carrying the change. Earlier changes inside the range
+   * are folded into it; typing the original words back just removes them.
+   */
+  const addWordEdit = async (change: WordEditChange) => {
+    try {
+      for (const id of change.replaces) await data.deleteComment(review.id, id);
+      if (change.replacement !== change.original) {
+        const c = await data.addComment(review.id, {
+          version: version.number,
+          time: change.start,
+          endTime: change.end,
+          text: change.replacement ? `Say “${change.replacement}” instead of “${change.original}”.` : `Cut “${change.original}”.`,
+          wordEdit: { original: change.original, replacement: change.replacement },
+        });
+        setSelectedId(c.id);
+      }
+      reset();
+      await load();
+      return true;
+    } catch (e) {
+      toast.error((e as Error).message);
+      return false;
+    }
   };
 
   const selectById = (cid: string) => {
@@ -382,7 +432,18 @@ export function VideoReview({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (target.closest("input, textarea, [contenteditable=true], [role=dialog]") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (target.closest("input, textarea, [contenteditable=true], [contenteditable=\"\"], [role=dialog]") || e.metaKey || e.ctrlKey) return;
+      if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        step(e.key === "ArrowLeft" ? -FPS : FPS);
+        return;
+      }
+      if (e.altKey) return;
+      if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !e.shiftKey && transcript?.words.length) {
+        e.preventDefault();
+        stepWord(e.key === "ArrowLeft" ? -1 : 1);
+        return;
+      }
       if (e.key === " " || e.key === "k") {
         e.preventDefault();
         togglePlay();
@@ -394,10 +455,10 @@ export function VideoReview({
         toggleFullscreen();
       } else if (e.key === "ArrowLeft" || e.key === ",") {
         e.preventDefault();
-        step(e.shiftKey ? -FPS : -1);
+        step(-1);
       } else if (e.key === "ArrowRight" || e.key === ".") {
         e.preventDefault();
-        step(e.shiftKey ? FPS : 1);
+        step(1);
       } else if ((e.key === "c" || e.key === "C") && isOpen) {
         e.preventDefault();
         ctrl?.pause();
@@ -522,7 +583,8 @@ export function VideoReview({
   return (
     <>
       <ReviewHeader r={r} role={role} subline={subline} shortcuts={shortcuts(Boolean(guest))} onPickVersion={pickVersion} onCompare={onCompare} actions={guest?.actions} />
-      <div ref={watchRef} className={cn("fc-review", railed(side) && "railed", side.stacked && "stacked")}>
+      <div ref={watchRef} className={cn("fc-review", railed(side) && "railed", side.stacked && "stacked")} style={sideWidth.style}>
+        {sideWidth.handle}
         <div className="fc-stage" style={{ "--content-w": `${Math.max(frameWidth, 520)}px` } as CSSProperties}>
           <Player
             src={src}
@@ -569,6 +631,23 @@ export function VideoReview({
               >
                 {rate}×
               </button>
+              <span className="fc-keys-hint" aria-hidden title="Press ? for every shortcut">
+                {transcript?.words.length ? (
+                  <>
+                    <kbd>←</kbd>
+                    <kbd>→</kbd> word · <kbd>⇧</kbd>
+                    <kbd>←</kbd>
+                    <kbd>→</kbd> frame · <kbd>Space</kbd> play · <kbd>?</kbd> all
+                  </>
+                ) : (
+                  <>
+                    <kbd>←</kbd>
+                    <kbd>→</kbd> frame · <kbd>⌥</kbd>
+                    <kbd>←</kbd>
+                    <kbd>→</kbd> second · <kbd>Space</kbd> play · <kbd>?</kbd> all
+                  </>
+                )}
+              </span>
               <span className="fc-grow" />
               <ZoomControls zoom={zoom} time={time} />
               <button type="button" className="fc-btn ghost icon sm round" aria-label="Previous frame" onClick={() => step(-1)}>
@@ -634,8 +713,12 @@ export function VideoReview({
                 onRange={(start, end) => {
                   seek(start);
                   zoom.focus(start, end);
-                  commentOnRange(start, end);
+                  // The local app opens a rewrite box on the words, which takes the keyboard instead of the comment box.
+                  commentOnRange(start, end, { focus: Boolean(guest) });
                 }}
+                comments={comments}
+                onWordEdit={guest ? undefined : addWordEdit}
+                onCommentInstead={guest ? undefined : focusBox}
               />
             ) : (
               transcription ? <TranscriptionState transcription={transcription} /> : version?.transcript && <div className="fc-transcript" />

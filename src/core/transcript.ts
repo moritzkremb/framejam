@@ -241,3 +241,44 @@ export function wordsBetween(t: Transcript | undefined, start: number, end: numb
   const half = MAX_QUOTE_WORDS / 2;
   return `${words.slice(0, half).join(" ")} … ${words.slice(-half).join(" ")}`;
 }
+
+/** One piece of a word diff: kept, removed or added text. */
+export interface DiffPart {
+  op: "same" | "del" | "ins";
+  text: string;
+}
+
+/** A word-level diff of a wording change, for showing it as struck-out and new words. */
+export function diffWords(original: string, replacement: string): DiffPart[] {
+  const a = original.split(/\s+/).filter(Boolean);
+  const b = replacement.split(/\s+/).filter(Boolean);
+  // Longest common subsequence; wording changes are a sentence or two, so the table stays small.
+  const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      lcs[i]![j] = a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
+    }
+  }
+  const parts: DiffPart[] = [];
+  const push = (op: DiffPart["op"], word: string) => {
+    const last = parts.at(-1);
+    if (last?.op === op) last.text += ` ${word}`;
+    else parts.push({ op, text: word });
+  };
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) {
+      push("same", a[i]!);
+      i++;
+      j++;
+    } else if (i < a.length && (j === b.length || lcs[i + 1]![j]! >= lcs[i]![j + 1]!)) {
+      push("del", a[i]!);
+      i++;
+    } else {
+      push("ins", b[j]!);
+      j++;
+    }
+  }
+  return parts;
+}

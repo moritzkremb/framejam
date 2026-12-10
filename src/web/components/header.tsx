@@ -1,8 +1,9 @@
-import { ArrowUpRight, ChevronLeft } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, Moon, Sun } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { FeedbackButton } from "@/components/feedback";
 import { pickHref, useActivePick } from "@/lib/use-active-pick";
+import { useTheme } from "@/lib/theme";
 
 export const DOCS_URL = "https://www.framejam.ai/docs";
 
@@ -22,6 +23,17 @@ export function Dots({ colors, size }: { colors: string[]; size?: number }) {
         <span key={i} style={{ background: c, ...(size ? { width: size, height: size } : {}) }} />
       ))}
     </span>
+  );
+}
+
+/** Switches between light and dark. Without a choice, the app follows the system setting. */
+export function ThemeButton() {
+  const { theme, toggle } = useTheme();
+  const label = theme === "light" ? "Switch to dark" : "Switch to light";
+  return (
+    <button type="button" className="fc-btn ghost icon sm round" aria-label={label} title={label} onClick={toggle} data-testid="theme-toggle">
+      {theme === "light" ? <Moon className="fc-i sm" /> : <Sun className="fc-i sm" />}
+    </button>
   );
 }
 
@@ -62,6 +74,7 @@ export function HomeHeader() {
         </a>
       </nav>
       <span className="fc-grow" />
+      <ThemeButton />
       <FeedbackButton />
       <WaitingPickChip />
     </header>
@@ -81,6 +94,7 @@ export function BackHeader({ to, title, sub, children }: { to: string; title: st
         </span>
         {sub && <span className="s">{sub}</span>}
       </div>
+      <ThemeButton />
       {children}
     </header>
   );

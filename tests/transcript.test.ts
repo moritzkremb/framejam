@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paragraphStarts, parseTranscript, wordsBetween } from "../src/core/transcript.ts";
+import { diffWords, paragraphStarts, parseTranscript, wordsBetween } from "../src/core/transcript.ts";
 
 const texts = (content: string, name?: string) => parseTranscript(content, name).words.map((w) => w.text);
 
@@ -63,5 +63,16 @@ describe("paragraphs and ranges", () => {
     const quote = wordsBetween(long, 0, 40)!;
     expect(quote.split(" ").length).toBe(31);
     expect(quote).toMatch(/^w0 .* w14 … w25 .* w39$/);
+  });
+});
+
+describe("diffWords", () => {
+  it("shows a rewrite as removed words, then added ones, around the words kept", () => {
+    expect(diffWords("the model reads every token", "the model reads each word")).toEqual([
+      { op: "same", text: "the model reads" },
+      { op: "del", text: "every token" },
+      { op: "ins", text: "each word" },
+    ]);
+    expect(diffWords("a b", "a b c")).toEqual([{ op: "same", text: "a b" }, { op: "ins", text: "c" }]);
   });
 });

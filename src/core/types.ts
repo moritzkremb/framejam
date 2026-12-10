@@ -53,6 +53,12 @@ export interface ElementInfo {
   tweens: TweenInfo[];
 }
 
+/** Selected words in the transcript, rewritten in place. */
+export interface WordEdit {
+  original: string;
+  replacement: string;
+}
+
 export interface ReviewComment {
   id: string;
   version: number;
@@ -82,6 +88,8 @@ export interface ReviewComment {
   fromVersion?: number;
   /** Spoken, not typed: `text` is the transcript. */
   voice?: VoiceComment;
+  /** A wording change made in the transcript: the words spoken in the range now, and what they should say instead. */
+  wordEdit?: WordEdit;
   /** Written on the live composition preview (FrameJam Cloud) instead of the render. */
   source?: "live";
   element?: ElementInfo;
