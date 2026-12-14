@@ -463,11 +463,14 @@ export function describeShare(result: ShareResult): string {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const isClosed = (state: Pick<ShareState, "expiresAt" | "revokedAt">) =>
-  Boolean(state.revokedAt) || (state.expiresAt !== undefined && state.expiresAt <= Date.now());
+/** The options' clock, so an injected `now` decides both when a link expires and whether it has. */
+const nowMs = (opts: ShareOptions) => (opts.now?.() ?? new Date()).getTime();
+
+const isClosed = (state: Pick<ShareState, "expiresAt" | "revokedAt">, now = Date.now()) =>
+  Boolean(state.revokedAt) || (state.expiresAt !== undefined && state.expiresAt <= now);
 
 /** What an agent or the CLI is told about one project's link. */
-export function summarizeShare(review: Review, state: ShareState): ShareLinkSummary {
+export function summarizeShare(review: Review, state: ShareState, now = Date.now()): ShareLinkSummary {
   const waiting = review.comments.filter((c) => c.author && c.status === "draft").length;
   return {
     reviewId: review.id,
@@ -475,7 +478,7 @@ export function summarizeShare(review: Review, state: ShareState): ShareLinkSumm
     url: shareUrl(state.token),
     versionsOnLink: state.versions,
     latestVersion: review.versions.at(-1)!.number,
-    closed: isClosed(state),
+    closed: isClosed(state, now),
     expiresAt: state.expiresAt ? new Date(state.expiresAt).toISOString() : undefined,
     revokedAt: state.revokedAt ? new Date(state.revokedAt).toISOString() : undefined,
     approvals: state.approvals.map((a) => ({ version: a.version, by: a.guestName, at: new Date(a.at).toISOString() })),
@@ -553,7 +556,7 @@ export async function configureShare(
     });
   if (cloud) {
     cloud.refresh(reviewId);
-    return summarizeShare(await store.getReview(reviewId), (await cloudState(cloud, store, reviewId))!);
+    return summarizeShare(await store.getReview(reviewId), (await cloudState(cloud, store, reviewId))!, nowMs(opts));
   }
   const next: ShareState = {
     ...state,
@@ -563,7 +566,7 @@ export async function configureShare(
     ...(change.reopen ? { approved: undefined } : {}),
   };
   writeShareState(store.root, reviewId, next);
-  return summarizeShare(await store.getReview(reviewId), next);
+  return summarizeShare(await store.getReview(reviewId), next, nowMs(opts));
 }
 
 /** Remembers that an agent was told about the link's current approval. */
