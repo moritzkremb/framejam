@@ -21,15 +21,20 @@ function PresetRedirect() {
   return <Navigate to={id ? `/styles/${id}` : "/styles"} replace />;
 }
 
-/** Toasts follow the full-screen element; anything outside it isn't drawn while it's full screen. */
+/**
+ * Toasts follow the full-screen element; anything outside it isn't drawn while it's full screen. The wrapper keeps
+ * Sonner's section out of that element's grid, where it would take a cell and push the sidebar onto a new row.
+ */
 function AppToaster() {
   const container = useFullscreenContainer();
   return createPortal(
-    <Toaster
-      position="top-center"
-      offset={64}
-      toastOptions={{ unstyled: true, classNames: { toast: "fc-toast", title: "t", description: "d", actionButton: "fc-btn sm", icon: "ic" } }}
-    />,
+    <div className="fc-toaster">
+      <Toaster
+        position="top-center"
+        offset={64}
+        toastOptions={{ unstyled: true, classNames: { toast: "fc-toast", title: "t", description: "d", actionButton: "fc-btn sm", icon: "ic" } }}
+      />
+    </div>,
     container ?? document.body,
   );
 }

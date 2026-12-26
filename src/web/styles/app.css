@@ -133,6 +133,7 @@ a { color: inherit; }
 .fc-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 
 /* ---------- Toasts (sonner, unstyled) ---------- */
+.fc-toaster { position: fixed; top: 0; left: 0; z-index: 100; }
 [data-sonner-toast].fc-toast { width: min(380px, calc(100vw - 32px)); }
 .fc-toast .ic { color: var(--agent); }
 .fc-toast [data-content] { flex: 1; min-width: 0; }
