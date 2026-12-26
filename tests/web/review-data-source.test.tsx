@@ -141,6 +141,18 @@ describe("review screens with a data source", () => {
     expect(fullscreen.querySelector(".fc-shortcuts")).toBeNull();
   });
 
+  it("fills the window where the page can't go full screen, and Esc leaves", async () => {
+    await renderReview("rev_video", fakeSource(videoReview()).source);
+    const review = host.querySelector<HTMLElement>(".fc-review")!;
+    act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "f", bubbles: true })));
+    await flush();
+    expect(review.classList.contains("full-window")).toBe(true);
+    expect(host.querySelector('[aria-label="Exit full screen"]')).not.toBeNull();
+    act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    await flush();
+    expect(review.classList.contains("full-window")).toBe(false);
+  });
+
   it("shows the previous version's comments as markers and a list to jump to", async () => {
     const review = videoReview();
     review.versions.push({ number: 2, videoPath: "/renders/teaser-2.mp4", createdAt: at });

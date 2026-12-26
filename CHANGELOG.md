@@ -29,6 +29,7 @@ for the app changes; the playbook changes reach installs through the catalog.
   screen.
 - Editing a comment puts the cursor after its text instead of before it.
 - `T` switches between the comments and the transcript.
+- Where the page can't go full screen (the Claude app), full screen fills the window instead. `F` or `Esc` leaves.
 - The version menu and the shortcuts button sit at the top right of full screen, under the project's title, clear of
   the strip at the top of the ChatGPT app's window that takes clicks.
 

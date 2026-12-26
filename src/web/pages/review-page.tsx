@@ -131,7 +131,10 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
   const [frameWidth, setFrameWidth] = useState(0);
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const watchRef = useRef<HTMLDivElement>(null);
-  const [fullscreen, setFullscreen] = useState(false);
+  const [nativeFullscreen, setNativeFullscreen] = useState(false);
+  // Where the page may not go full screen (the Claude app, some embedded browsers), the review fills the window.
+  const [fullWindow, setFullWindow] = useState(false);
+  const fullscreen = nativeFullscreen || fullWindow;
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const side = useSidebar(width, fullscreen);
   const [sideTab, setSideTab] = useState<SidebarTab>("comments");
@@ -140,7 +143,7 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
   const hasTranscriptTab = Boolean(transcript || transcription || version?.transcript);
 
   useEffect(() => {
-    const onChange = () => setFullscreen(Boolean(document.fullscreenElement) && document.fullscreenElement === watchRef.current);
+    const onChange = () => setNativeFullscreen(Boolean(document.fullscreenElement) && document.fullscreenElement === watchRef.current);
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
@@ -232,11 +235,12 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   };
   const toggleFullscreen = () => {
-    if (document.fullscreenElement) exitFullscreen();
-    else {
-      side.openForFullscreen();
-      void watchRef.current?.requestFullscreen().catch(() => {});
-    }
+    if (fullWindow) return setFullWindow(false);
+    if (document.fullscreenElement) return exitFullscreen();
+    side.openForFullscreen();
+    const el = watchRef.current;
+    if (!el?.requestFullscreen || !document.fullscreenEnabled) return setFullWindow(true);
+    el.requestFullscreen().catch(() => setFullWindow(true));
   };
 
   const focusBox = () => requestAnimationFrame(() => boxRef.current?.focus());
@@ -349,6 +353,17 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
     if (text.trim()) await addComment();
     await r.finish();
   };
+
+  // Esc leaves the full-window view, like real full screen. Capture runs before an open menu or popover closes, so
+  // that Esc only closes it.
+  useEffect(() => {
+    if (!fullWindow) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector("[data-radix-popper-content-wrapper]")) setFullWindow(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [fullWindow]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -489,7 +504,7 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
   return (
     <>
       <ReviewHeader r={r} subline={subline} shortcuts={SHORTCUTS} onPickVersion={pickVersion} fullscreen={fullscreen} shortcutsOpen={shortcutsOpen} onShortcutsOpen={setShortcutsOpen} />
-      <div ref={watchRef} className={cn("fc-review", (!side.open || side.overlay) && "railed")}>
+      <div ref={watchRef} className={cn("fc-review", (!side.open || side.overlay) && "railed", fullWindow && "full-window")}>
         <div className="fc-stage" style={{ "--content-w": `${Math.max(frameWidth, 520)}px` } as CSSProperties}>
           <Player
             src={src}
