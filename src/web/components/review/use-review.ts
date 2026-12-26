@@ -106,10 +106,10 @@ export function useReview(id: string, data: ReviewDataSource, onNewVersion?: () 
     }
   };
 
-  const saveComment = async (c: ReviewComment, text: string) => {
+  const saveComment = async (c: ReviewComment, text: string, images?: string[]) => {
     if (!review) return;
     try {
-      await data.updateComment(review.id, c.id, { text });
+      await data.updateComment(review.id, c.id, { text, images });
       await load();
     } catch (e) {
       toast.error((e as Error).message);

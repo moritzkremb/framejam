@@ -17,6 +17,8 @@ export interface ReviewComment {
   wholeVideo?: boolean;
   text: string;
   thumbnail?: string;
+  /** Images the user pasted into the comment: file names next to the frame image. */
+  images?: string[];
   status: CommentStatus;
   createdAt: string;
   sentAt?: string;

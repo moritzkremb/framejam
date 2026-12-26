@@ -8,7 +8,7 @@ import { sendFile, safeJoin } from "./files.ts";
 import { createMcpServer, type McpContext } from "./mcp.ts";
 import { downloadsDir, setupInfo, webDistDir } from "./paths.ts";
 import { chooseSavePath } from "./save-dialog.ts";
-import { isPickListening, StoreError, type NewCommentInput } from "../core/store.ts";
+import { isPickListening, MAX_COMMENT_IMAGES, parseImageDataUrl, StoreError, type NewCommentInput } from "../core/store.ts";
 import { extractFrame } from "./thumbs.ts";
 import { skillStatus } from "./skill.ts";
 import { createTranscriber } from "./transcribe.ts";
@@ -139,10 +139,34 @@ export function createApp(ctx: McpContext) {
     });
   });
 
+  /** Saves the data URLs among `images` and returns the list as file names; file names pass through. */
+  const commentImages = async (id: string, commentId: string, images: string[]) => {
+    if (images.length > MAX_COMMENT_IMAGES) throw new StoreError(`A comment can have up to ${MAX_COMMENT_IMAGES} images`);
+    const files: string[] = [];
+    for (const image of images) {
+      if (!image.startsWith("data:")) {
+        files.push(image);
+        continue;
+      }
+      const parsed = parseImageDataUrl(image);
+      if (!parsed) throw new StoreError("Paste a PNG, JPEG, WebP or GIF image");
+      files.push(await store.saveCommentImage(id, commentId, Buffer.from(parsed.base64, "base64"), parsed.ext));
+    }
+    return files;
+  };
+
   app.post("/api/reviews/:id/comments", async (c) => {
     const id = c.req.param("id");
-    const body = (await c.req.json()) as NewCommentInput & { thumbnailDataUrl?: string };
+    const body = (await c.req.json()) as NewCommentInput & { thumbnailDataUrl?: string; images?: string[] };
     const comment = await store.addComment(id, body);
+    if (body.images?.length) {
+      try {
+        await store.updateComment(id, comment.id, { images: await commentImages(id, comment.id, body.images) });
+      } catch (err) {
+        await store.deleteComment(id, comment.id);
+        throw err;
+      }
+    }
     const thumb = body.thumbnailDataUrl?.match(/^data:image\/jpeg;base64,(.+)$/)?.[1];
     if (thumb) {
       await store.saveThumbnail(id, comment.id, Buffer.from(thumb, "base64"));
@@ -164,8 +188,11 @@ export function createApp(ctx: McpContext) {
   });
 
   app.patch("/api/reviews/:id/comments/:cid", async (c) => {
-    const body = (await c.req.json()) as { text?: string };
-    return c.json(await store.updateComment(c.req.param("id"), c.req.param("cid"), { text: body.text }));
+    const body = (await c.req.json()) as { text?: string; images?: string[] };
+    const id = c.req.param("id");
+    const cid = c.req.param("cid");
+    const images = body.images ? await commentImages(id, cid, body.images) : undefined;
+    return c.json(await store.updateComment(id, cid, { text: body.text, images }));
   });
 
   app.delete("/api/reviews/:id/comments/:cid", async (c) => {

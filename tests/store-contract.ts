@@ -167,6 +167,27 @@ export function storeContract(name: string, create: (dataDir: string) => Store |
         expect((await thrown(() => store.deleteComment(id, pin.id))).status).toBe(404);
       });
 
+      it("keeps images pasted into a draft, drops removed ones, and deletes them with the comment", async () => {
+        const id = await open();
+        const c = await store.addComment(id, { time: 1, text: "Like this" });
+        const a = await store.saveCommentImage(id, c.id, Buffer.from("png-a"), "png");
+        const b = await store.saveCommentImage(id, c.id, Buffer.from("jpg-b"), "jpg");
+        expect(a).toMatch(/\.png$/);
+        expect((await store.updateComment(id, c.id, { images: [a, b] })).images).toEqual([a, b]);
+        expect((await store.readThumbnail(id, b))?.toString()).toBe("jpg-b");
+
+        expect((await store.updateComment(id, c.id, { images: [b] })).images).toEqual([b]);
+        expect(await store.thumbnailFile(id, a)).toBeUndefined();
+        await thrown(() => store.updateComment(id, c.id, { images: ["other.png"] }));
+
+        await store.deleteComment(id, c.id);
+        expect(await store.thumbnailFile(id, b)).toBeUndefined();
+
+        const sent = await store.addComment(id, { time: 2, text: "Sent" });
+        await store.submit(id);
+        expect((await thrown(() => store.saveCommentImage(id, sent.id, Buffer.from("x"), "png"))).message).toMatch(/already sent/);
+      });
+
       it("locks a version on submit and delivers the batch once", async () => {
         const id = await open();
         const c = await store.addComment(id, { time: 1, text: "First" });

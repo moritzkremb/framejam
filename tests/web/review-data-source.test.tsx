@@ -68,6 +68,7 @@ function fakeSource(initial: Review) {
     downloadVideo: async () => ({ cancelled: true }),
     videoUrl: (id, v) => `fake://${id}/v${v}.mp4`,
     panelUrl: (id, v, n) => `fake://${id}/v${v}/panel-${n}.png`,
+    imageUrl: (id, file) => `fake://${id}/images/${file}`,
   };
   return {
     source,

@@ -31,6 +31,8 @@ export interface AgentComment {
   text: string;
   thumbnailPath?: string;
   thumbnailUrl?: string;
+  /** Images the user pasted into the comment (references, screenshots), not frames of the video. */
+  images?: { path?: string; url: string }[];
   resolution?: ReviewComment["resolution"];
 }
 
@@ -80,6 +82,14 @@ export async function toAgentComment(store: Store, baseUrl: string, review: Revi
     text: c.text,
     thumbnailPath: thumbPath ?? undefined,
     thumbnailUrl: c.thumbnail ? `${baseUrl}/api/reviews/${review.id}/thumbs/${c.thumbnail}` : undefined,
+    images: c.images?.length
+      ? await Promise.all(
+          c.images.map(async (file) => ({
+            path: (await store.thumbnailFile(review.id, file)) ?? undefined,
+            url: `${baseUrl}/api/reviews/${review.id}/thumbs/${file}`,
+          })),
+        )
+      : undefined,
     resolution: c.resolution,
   };
 }
@@ -131,6 +141,7 @@ export async function feedbackPrompt(
     if (a.spoken) lines.push(`  - Spoken in this range: “${a.spoken}”`);
     if (a.spokenAround) lines.push(`  - Spoken around then: “${a.spokenAround}”`);
     if (a.thumbnailPath) lines.push(`  - ${a.panel ? "Panel" : "Frame"}${a.position ? " with pin" : ""}: ${a.thumbnailUrl} (file: \`${a.thumbnailPath}\`)`);
+    for (const img of a.images ?? []) lines.push(`  - Image the user attached: ${img.url}${img.path ? ` (file: \`${img.path}\`)` : ""}`);
     lines.push(`  - Comment id: \`${c.id}\``);
   }
   lines.push("");

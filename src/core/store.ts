@@ -59,6 +59,19 @@ export interface NewCommentInput {
   text: string;
 }
 
+export type CommentImageExt = "png" | "jpg" | "webp" | "gif";
+export const MAX_COMMENT_IMAGES = 6;
+export const MAX_COMMENT_IMAGE_BYTES = 10 * 1024 * 1024;
+
+const IMAGE_TYPES: Record<string, CommentImageExt> = { png: "png", jpeg: "jpg", jpg: "jpg", webp: "webp", gif: "gif" };
+
+/** A pasted image sent as a data URL: its file extension and base64 bytes, or undefined for anything else. */
+export function parseImageDataUrl(url: string): { ext: CommentImageExt; base64: string } | undefined {
+  const m = /^data:image\/([\w+.-]+);base64,([A-Za-z0-9+/=]+)$/.exec(url);
+  const ext = m && IMAGE_TYPES[m[1].toLowerCase()];
+  return ext ? { ext, base64: m[2] } : undefined;
+}
+
 export interface AppState {
   agent?: AgentInfo;
 }
@@ -154,11 +167,14 @@ export interface Store {
 
   // --- Comments ---
   addComment(reviewId: string, input: NewCommentInput): MaybePromise<ReviewComment>;
-  updateComment(reviewId: string, commentId: string, patch: { text?: string; thumbnail?: string }): MaybePromise<ReviewComment>;
-  /** Deletes a draft comment and its frame image. */
+  /** `images` replaces the draft's pasted images (file names from `saveCommentImage`); images it drops are deleted. */
+  updateComment(reviewId: string, commentId: string, patch: { text?: string; thumbnail?: string; images?: string[] }): MaybePromise<ReviewComment>;
+  /** Deletes a draft comment, its frame image and its pasted images. */
   deleteComment(reviewId: string, commentId: string): MaybePromise<void>;
   /** Saves a comment's frame image and links it to the comment. Returns the image's file name. */
   saveThumbnail(reviewId: string, commentId: string, jpeg: Uint8Array): MaybePromise<string>;
+  /** Saves an image pasted into a draft comment, without linking it (pass it in `updateComment`'s `images`). Returns its file name. */
+  saveCommentImage(reviewId: string, commentId: string, bytes: Uint8Array, ext: CommentImageExt): MaybePromise<string>;
   /** A frame image by file name: its path, undefined when it doesn't exist, null when the name points outside the review. */
   thumbnailFile(reviewId: string, file: string): MaybePromise<string | null | undefined>;
   readThumbnail(reviewId: string, file: string): MaybePromise<Uint8Array | undefined>;

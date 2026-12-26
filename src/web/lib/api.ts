@@ -83,7 +83,7 @@ export const api = {
     id: string,
     body: Partial<ReviewComment> & { text: string; time: number; thumbnailDataUrl?: string },
   ) => request<ReviewComment>(`/api/reviews/${id}/comments`, { method: "POST", body: JSON.stringify(body) }),
-  updateComment: (id: string, cid: string, body: { text: string }) =>
+  updateComment: (id: string, cid: string, body: { text?: string; images?: string[] }) =>
     request<ReviewComment>(`/api/reviews/${id}/comments/${cid}`, { method: "PATCH", body: JSON.stringify(body) }),
   deleteComment: (id: string, cid: string) => request(`/api/reviews/${id}/comments/${cid}`, { method: "DELETE" }),
   submit: (id: string, message?: string) =>

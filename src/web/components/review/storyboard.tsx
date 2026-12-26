@@ -102,6 +102,7 @@ export function StoryboardReview({ r, width }: { r: ReviewState; width: number }
   const [current, setCurrent] = useState(1);
   const [spot, setSpot] = useState<{ x: number; y: number } | null>(null);
   const [text, setText] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [native, setNative] = useState({ width: 16, height: 9 });
@@ -185,9 +186,11 @@ export function StoryboardReview({ r, width }: { r: ReviewState; width: number }
         y: !whole && spot ? spot.y : undefined,
         wholeVideo: whole || undefined,
         text,
+        images: images.length ? images : undefined,
         thumbnailDataUrl: whole ? undefined : panelThumbnail(imgRef.current, spot),
       });
       setText("");
+      setImages([]);
       setSpot(null);
       setSelectedId(c.id);
       await load();
@@ -273,6 +276,8 @@ export function StoryboardReview({ r, width }: { r: ReviewState; width: number }
       wholeKey="B"
       placeholder={spot ? "What should change here?" : `What should change in panel ${panel}? Click the panel to point at a spot.`}
       onText={setText}
+      images={images}
+      onImages={setImages}
       onClearAnchor={() => setSpot(null)}
       onWhole={(on) => {
         if (on) setView("board");

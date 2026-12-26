@@ -348,6 +348,7 @@ export function ReviewSidebar({
             editable={r.isOpen}
             selectedId={selectedId}
             label={label}
+            imageUrl={(file) => r.data.imageUrl(r.review!.id, file)}
             onSelect={onSelect}
             onSave={r.saveComment}
             onDelete={r.deleteComment}

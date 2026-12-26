@@ -22,6 +22,7 @@ export interface CoreContext {
 }
 
 const MAX_IMAGES = 6;
+const ATTACHED_MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif" };
 
 const skillLine = (ctx: CoreContext) => {
   const v = ctx.skillVersion;
@@ -152,6 +153,14 @@ export function createMcpServer(ctx: CoreContext): McpServer {
       if (!jpeg) continue;
       content.push({ type: "text", text: `${c.panel ? "Panel" : "Frame"}${c.position ? " (pin marked)" : ""} for comment ${c.id} at ${c.at}:` });
       content.push({ type: "image", mimeType: "image/jpeg", data: toBase64(jpeg) });
+    }
+    // Pasted images get their own budget: they're often the whole point of a comment.
+    const attached = comments.flatMap((c) => (c.images ?? []).map((file) => ({ c, file }))).slice(0, MAX_IMAGES);
+    for (const { c, file } of attached) {
+      const bytes = await store.readThumbnail(review.id, file);
+      if (!bytes) continue;
+      content.push({ type: "text", text: `Image the user attached to comment ${c.id}:` });
+      content.push({ type: "image", mimeType: ATTACHED_MIME[file.split(".").pop()!] ?? "image/png", data: toBase64(bytes) });
     }
     return content;
   };

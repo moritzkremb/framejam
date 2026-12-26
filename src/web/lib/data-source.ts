@@ -1,4 +1,4 @@
-import { api, panelUrl, videoUrl, type Review, type ReviewComment, type Transcript, type TranscriptionStatus } from "@/lib/api";
+import { api, panelUrl, thumbUrl, videoUrl, type Review, type ReviewComment, type Transcript, type TranscriptionStatus } from "@/lib/api";
 
 export type NewComment = Partial<ReviewComment> & { text: string; time: number; thumbnailDataUrl?: string };
 
@@ -7,8 +7,10 @@ export interface ReviewDataSource {
   review(id: string): Promise<Review>;
   /** Calls `onChange` whenever the review changes elsewhere; returns the unsubscribe. */
   subscribe(id: string, onChange: () => void): () => void;
+  /** `images` are data URLs of images pasted into the comment. */
   addComment(id: string, body: NewComment): Promise<ReviewComment>;
-  updateComment(id: string, commentId: string, body: { text: string }): Promise<unknown>;
+  /** `images` is the comment's full list: file names it keeps, data URLs for new ones. */
+  updateComment(id: string, commentId: string, body: { text?: string; images?: string[] }): Promise<unknown>;
   deleteComment(id: string, commentId: string): Promise<unknown>;
   submit(id: string): Promise<{ batch: { id: string; commentIds: string[] }; agentListening: boolean }>;
   reopen(id: string): Promise<{ wasDelivered: boolean; review: Review }>;
@@ -23,6 +25,8 @@ export interface ReviewDataSource {
   downloadVideo(id: string, version: number): Promise<{ path: string; chosen: boolean } | { cancelled: true }>;
   videoUrl(id: string, version: number): string;
   panelUrl(id: string, version: number, panel: number): string;
+  /** An image pasted into a comment, by its file name. */
+  imageUrl(id: string, file: string): string;
 }
 
 /** The local FrameJam server. */
@@ -45,4 +49,5 @@ export const localDataSource: ReviewDataSource = {
   downloadVideo: api.downloadVideo,
   videoUrl,
   panelUrl,
+  imageUrl: thumbUrl,
 };

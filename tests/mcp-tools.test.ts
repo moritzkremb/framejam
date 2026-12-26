@@ -137,6 +137,21 @@ describe("wait_for_feedback", () => {
     expect(next.status).toBe("pending");
   });
 
+  it("hands over images the user pasted into a comment", async () => {
+    const { reviewId } = await open();
+    const c = fx.store.addComment(reviewId, { time: 1, text: "Make the title look like this" });
+    const file = fx.store.saveCommentImage(reviewId, c.id, Buffer.from([0x89, 0x50, 0x4e, 0x47]), "png");
+    fx.store.updateComment(reviewId, c.id, { images: [file] });
+    fx.store.submit(reviewId);
+
+    const result = await mcp.call("wait_for_feedback", { reviewId, timeoutSeconds: 2 });
+    const [comment] = parse(result).comments;
+    expect(comment.images).toEqual([{ path: expect.stringMatching(/\.png$/), url: expect.stringContaining(`/thumbs/${file}`) }]);
+    expect(result.content[1].text).toContain("  - Image the user attached: ");
+    expect(result.content.some((x) => x.type === "text" && x.text === `Image the user attached to comment ${c.id}:`)).toBe(true);
+    expect(result.content.some((x) => x.type === "image" && x.mimeType === "image/png")).toBe(true);
+  });
+
   it("quotes what was said when the version has a transcript", async () => {
     const transcriptPath = path.join(fx.root, "v1.srt");
     fs.writeFileSync(transcriptPath, "1\n00:00:00,000 --> 00:00:02,000\nWelcome to the launch.\n\n2\n00:00:03,000 --> 00:00:04,000\nShip it.\n");

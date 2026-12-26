@@ -1,6 +1,7 @@
 import { Check, CheckCheck, Clock, Copy, Loader2, MapPin, MoveHorizontal, Pencil, X } from "lucide-react";
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { imageInput, ImageStrip } from "@/components/review/comment-images";
 import { copyText, formatTime, handoffMessage } from "@/lib/api";
 import { cn, COPY_KEYS, FINISH_KEYS } from "@/lib/utils";
 
@@ -60,6 +61,9 @@ interface DockProps {
   wholeKey?: string;
   /** Shown just before Finish review (the video's download button). */
   beforeFinish?: ReactNode;
+  /** Images pasted or dropped into the box, as data URLs, sent with the next comment. */
+  images: string[];
+  onImages(urls: string[]): void;
 }
 
 /** The comment box under the timeline, with Finish review beside the agent status. */
@@ -84,9 +88,12 @@ export const FeedbackDock = forwardRef<HTMLTextAreaElement, DockProps>(function 
     wholeLabel = "Whole video",
     wholeKey,
     beforeFinish,
+    images,
+    onImages,
   },
   ref,
 ) {
+  const drop = imageInput(images.length, (urls) => onImages([...images, ...urls]));
   const chip = whole ? (
     <span className="fc-anchor plain">
       {wholeLabel}
@@ -142,7 +149,7 @@ export const FeedbackDock = forwardRef<HTMLTextAreaElement, DockProps>(function 
 
   return (
     <div className="fc-dock">
-      <div className="box">
+      <div className="box" onDragOver={drop.onDragOver} onDrop={drop.onDrop}>
         <div className="tools">
           {chip}
           <span className="fc-grow" />
@@ -158,12 +165,15 @@ export const FeedbackDock = forwardRef<HTMLTextAreaElement, DockProps>(function 
             </button>
           )}
         </div>
+        <ImageStrip urls={images} onRemove={(i) => onImages(images.filter((_, k) => k !== i))} />
         <div className="entry">
           <textarea
             ref={ref}
             value={text}
             placeholder={placeholder}
+            title="Paste or drop an image to attach it"
             rows={1}
+            onPaste={drop.onPaste}
             onChange={(e) => onText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey) {

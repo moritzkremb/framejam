@@ -11,7 +11,10 @@ import { PresetLibrary } from "./presets.ts";
 import { VERSION } from "./version.ts";
 import {
   type AppState,
+  type CommentImageExt,
   isPickListening,
+  MAX_COMMENT_IMAGE_BYTES,
+  MAX_COMMENT_IMAGES,
   LISTEN_GRACE_MS,
   type MediaInput,
   type NewCommentInput,
@@ -378,20 +381,43 @@ export class JsonStore implements Store {
     return comment;
   }
 
-  updateComment(reviewId: string, commentId: string, patch: { text?: string; thumbnail?: string }): ReviewComment {
+  updateComment(reviewId: string, commentId: string, patch: { text?: string; thumbnail?: string; images?: string[] }): ReviewComment {
     let updated!: ReviewComment;
+    let dropped: string[] = [];
     this.update(reviewId, (review) => {
       const c = review.comments.find((x) => x.id === commentId);
       if (!c) throw new StoreError(`Comment not found: ${commentId}`, 404);
+      if ((patch.text !== undefined || patch.images !== undefined) && c.status !== "draft") {
+        throw new StoreError("This comment was already sent and can't be edited");
+      }
       if (patch.text !== undefined) {
-        if (c.status !== "draft") throw new StoreError("This comment was already sent and can't be edited");
         if (!patch.text.trim()) throw new StoreError("Comment text is required");
         c.text = patch.text.trim();
+      }
+      if (patch.images !== undefined) {
+        if (patch.images.length > MAX_COMMENT_IMAGES) throw new StoreError(`A comment can have up to ${MAX_COMMENT_IMAGES} images`);
+        for (const file of patch.images) {
+          if (!file.startsWith(`${commentId}-`) || !this.thumbnailFile(reviewId, file)) throw new StoreError(`Unknown image: ${file}`);
+        }
+        dropped = (c.images ?? []).filter((f) => !patch.images!.includes(f));
+        c.images = patch.images.length ? [...patch.images] : undefined;
       }
       if (patch.thumbnail !== undefined) c.thumbnail = patch.thumbnail;
       updated = c;
     });
+    for (const file of dropped) fs.rmSync(path.join(this.thumbsDir(reviewId), file), { force: true });
     return updated;
+  }
+
+  saveCommentImage(reviewId: string, commentId: string, bytes: Uint8Array, ext: CommentImageExt): string {
+    const c = this.getReview(reviewId).comments.find((x) => x.id === commentId);
+    if (!c) throw new StoreError(`Comment not found: ${commentId}`, 404);
+    if (c.status !== "draft") throw new StoreError("This comment was already sent and can't be edited");
+    if (bytes.byteLength > MAX_COMMENT_IMAGE_BYTES) throw new StoreError("Images can be up to 10 MB");
+    const file = `${commentId}-${randomBytes(4).toString("hex")}.${ext}`;
+    fs.mkdirSync(this.thumbsDir(reviewId), { recursive: true });
+    fs.writeFileSync(path.join(this.thumbsDir(reviewId), file), bytes);
+    return file;
   }
 
   deleteComment(reviewId: string, commentId: string) {
@@ -401,7 +427,11 @@ export class JsonStore implements Store {
       if (c.status !== "draft") throw new StoreError("This comment was already sent and can't be deleted");
       review.comments = review.comments.filter((x) => x.id !== commentId);
     });
-    fs.rmSync(path.join(this.thumbsDir(reviewId), `${commentId}.jpg`), { force: true });
+    const dir = this.thumbsDir(reviewId);
+    if (!fs.existsSync(dir)) return;
+    for (const file of fs.readdirSync(dir)) {
+      if (file === `${commentId}.jpg` || file.startsWith(`${commentId}-`)) fs.rmSync(path.join(dir, file), { force: true });
+    }
   }
 
   saveThumbnail(reviewId: string, commentId: string, jpeg: Uint8Array): string {

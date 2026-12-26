@@ -110,6 +110,7 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
   const [anchor, setAnchor] = useState<Anchor>({ kind: "time" });
   const [whole, setWhole] = useState(false);
   const [text, setText] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [frameWidth, setFrameWidth] = useState(0);
@@ -266,9 +267,11 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
         y: !whole && anchor.kind === "spot" ? anchor.y : undefined,
         wholeVideo: whole || undefined,
         text,
+        images: images.length ? images : undefined,
         thumbnailDataUrl: !whole && anchor.kind === "spot" ? anchor.thumbnailDataUrl : ctrl?.captureFrame(),
       });
       setText("");
+      setImages([]);
       setAnchor({ kind: "time" });
       setWhole(false);
       setSelectedId(c.id);
@@ -361,6 +364,8 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
       finishing={r.finishing}
       adding={adding}
       onText={setText}
+      images={images}
+      onImages={setImages}
       onClearAnchor={() => {
         setAnchor({ kind: "time" });
         focusBox();
