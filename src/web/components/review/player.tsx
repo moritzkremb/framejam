@@ -24,6 +24,8 @@ export interface Pin {
   y: number;
   sent: boolean;
   text: string;
+  /** From the version before this one. */
+  previous?: boolean;
 }
 
 /** A comment at the current time that isn't tied to a spot (a range or a plain timestamp). */
@@ -32,6 +34,8 @@ export interface FloatingNote {
   index: number;
   sent: boolean;
   text: string;
+  /** From the version before this one. */
+  previous?: boolean;
 }
 
 interface PlayerProps {
@@ -169,7 +173,7 @@ export function Player({ src, pins, floating, newPin, selectedId, showHint, inte
                 type="button"
                 title={p.text}
                 aria-label={`Comment ${p.index}: ${p.text}`}
-                className={cn("fc-pin", p.sent ? "sent" : "draft", selectedId === p.id && "is-selected")}
+                className={cn("fc-pin", p.previous ? "prev" : p.sent ? "sent" : "draft", selectedId === p.id && "is-selected")}
                 style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -190,7 +194,7 @@ export function Player({ src, pins, floating, newPin, selectedId, showHint, inte
                   <button
                     key={n.id}
                     type="button"
-                    className={cn("fc-note", n.sent ? "sent" : "draft", selectedId === n.id && "is-selected")}
+                    className={cn("fc-note", n.previous ? "prev" : n.sent ? "sent" : "draft", selectedId === n.id && "is-selected")}
                     onClick={(e) => {
                       e.stopPropagation();
                       onPinClick(n.id);

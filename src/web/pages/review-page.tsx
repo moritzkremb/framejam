@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { BackHeader } from "@/components/header";
 import { Menu, MenuItem } from "@/components/menu";
 import { FeedbackDock, type Anchor } from "@/components/review/dock";
+import { whenLabel } from "@/components/review/comment-list";
 import { Filmstrip, useTimelineZoom, ZoomControls, type Marker } from "@/components/review/filmstrip";
 import { Player, type FloatingNote, type MediaController, type Pin } from "@/components/review/player";
 import { CommentsRail, DownloadButton, ReviewBottom, ReviewHeader, ReviewSidebar, useSidebar, type Shortcut, type SidebarTab } from "@/components/review/review-shell";
@@ -37,6 +38,7 @@ const SHORTCUTS: Shortcut[] = [
   ["Comments or transcript", ["T"]],
   ["Previous or next frame", ["←", "→"]],
   ["Jump 1 second", [SHIFT_KEY, "←", "→"]],
+  ["Previous or next comment", ["[", "]"]],
   ["Comment at this moment", ["C"]],
   ["Comment on the whole video", ["W"]],
   ["Add comment", ["↩"]],
@@ -176,19 +178,54 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
     [review, version],
   );
   const indexOf = useMemo(() => new Map(comments.map((c, i) => [c.id, i + 1])), [comments]);
+  // What the user said about the version before, so they can jump to each spot and check the change.
+  const previous = useMemo(
+    () =>
+      review.comments
+        .filter((c) => c.version === version.number - 1 && c.status !== "draft")
+        .sort((a, b) => a.time - b.time || a.createdAt.localeCompare(b.createdAt)),
+    [review, version],
+  );
+  const prevIndexOf = useMemo(() => new Map(previous.map((c, i) => [c.id, i + 1])), [previous]);
 
   const duration = ctrl?.duration || 0;
   const zoom = useTimelineZoom(duration);
 
-  const here = comments.filter((c) => isAt(c, time));
+  // A previous version's comment shows on the frame only once the user picks it, so it doesn't crowd this version's.
+  const here = [...comments.filter((c) => isAt(c, time)), ...previous.filter((c) => c.id === selectedId && isAt(c, time))];
+  const numberOf = (c: ReviewComment) => indexOf.get(c.id) ?? prevIndexOf.get(c.id)!;
+  const isPrevious = (c: ReviewComment) => c.version !== version.number || undefined;
   const pins: Pin[] = here
     .filter((c) => c.x !== undefined && c.y !== undefined)
-    .map((c) => ({ id: c.id, index: indexOf.get(c.id)!, x: c.x!, y: c.y!, sent: c.status !== "draft", text: c.text }));
+    .map((c) => ({ id: c.id, index: numberOf(c), x: c.x!, y: c.y!, sent: c.status !== "draft", text: c.text, previous: isPrevious(c) }));
   const floating: FloatingNote[] = here
     .filter((c) => c.x === undefined || c.y === undefined)
-    .map((c) => ({ id: c.id, index: indexOf.get(c.id)!, sent: c.status !== "draft", text: c.text }));
+    .map((c) => ({ id: c.id, index: numberOf(c), sent: c.status !== "draft", text: c.text, previous: isPrevious(c) }));
 
-  const markers: Marker[] = comments.map((c) => ({ id: c.id, index: indexOf.get(c.id)!, time: c.time, endTime: c.endTime, whole: c.wholeVideo, sent: c.status !== "draft" }));
+  const markers: Marker[] = [
+    ...previous
+      .filter((c) => !c.wholeVideo)
+      .map((c) => ({
+        id: c.id,
+        index: prevIndexOf.get(c.id)!,
+        time: c.time,
+        endTime: c.endTime,
+        sent: true,
+        previous: true,
+        title: `v${c.version} · ${whenLabel(c)}: ${c.text}`,
+      })),
+    ...comments.map((c) => ({ id: c.id, index: indexOf.get(c.id)!, time: c.time, endTime: c.endTime, whole: c.wholeVideo, sent: c.status !== "draft" })),
+  ];
+  /** Jumps to the closest comment before or after the playhead, on this version or the one before. */
+  const jumpToComment = (dir: 1 | -1) => {
+    const now = ctrl?.getTime() ?? time;
+    const times = [...comments, ...previous].filter((c) => !c.wholeVideo).sort((a, b) => a.time - b.time);
+    const next = dir > 0 ? times.find((c) => c.time > now + 0.05) : times.findLast((c) => c.time < now - 0.05);
+    if (next) {
+      selectComment(next);
+      zoom.focus(next.time, next.endTime);
+    }
+  };
 
   const exitFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
@@ -326,6 +363,9 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
       } else if (e.key === "<" || e.key === ">") {
         e.preventDefault();
         stepRate(e.key === ">" ? 1 : -1);
+      } else if (e.key === "[" || e.key === "]") {
+        e.preventDefault();
+        jumpToComment(e.key === "]" ? 1 : -1);
       } else if (e.key === "f" || e.key === "F") {
         e.preventDefault();
         toggleFullscreen();
@@ -562,6 +602,7 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
           tab={sideTab}
           onTab={setSideTab}
           onSelect={(c) => selectComment(c)}
+          previous={previous.length ? { version: version.number - 1, comments: previous } : undefined}
         />
       </div>
     </>

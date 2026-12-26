@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { BackHeader } from "@/components/header";
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@/components/menu";
-import { CommentList } from "@/components/review/comment-list";
+import { CommentList, whenLabel } from "@/components/review/comment-list";
 import { Handoff } from "@/components/review/dock";
 import type { ReviewState } from "@/components/review/use-review";
 import { copyText, relativeTime, type Review, type ReviewComment, type ReviewVersion } from "@/lib/api";
@@ -298,6 +298,7 @@ export function ReviewSidebar({
   tab = "comments",
   onTab,
   onSelect,
+  previous,
 }: {
   r: ReviewState;
   side: SidebarState;
@@ -312,6 +313,8 @@ export function ReviewSidebar({
   tab?: SidebarTab;
   onTab?(tab: SidebarTab): void;
   onSelect(c: ReviewComment): void;
+  /** The comments made on the version before this one, listed under this version's own. */
+  previous?: { version: number; comments: ReviewComment[] };
 }) {
   if (!side.open) return null;
   const count = comments.length > 0 && <span className={cn("fc-count", r.isOpen ? "draft" : "sent")}>{comments.length}</span>;
@@ -360,9 +363,42 @@ export function ReviewSidebar({
             No comments on this version.
           </p>
         )}
+        {!showTranscript && previous && previous.comments.length > 0 && (
+          <PreviousComments version={previous.version} comments={previous.comments} selectedId={selectedId} onSelect={onSelect} />
+        )}
       </div>
       {footer && <div className="fc-side-foot">{footer}</div>}
     </aside>
+  );
+}
+
+function PreviousComments({
+  version,
+  comments,
+  selectedId,
+  onSelect,
+}: {
+  version: number;
+  comments: ReviewComment[];
+  selectedId: string | null;
+  onSelect(c: ReviewComment): void;
+}) {
+  return (
+    <section className="fc-prev" aria-label={`Your comments on v${version}`}>
+      <div className="fc-prev-h">Your comments on v{version}</div>
+      <ol>
+        {comments.map((c, i) => (
+          <li key={c.id}>
+            <button type="button" className={cn(selectedId === c.id && "is-active")} onClick={() => onSelect(c)}>
+              <span className="fc-mark prev">{i + 1}</span>
+              <span className="when">{whenLabel(c)}</span>
+              <span className="body">{c.text}</span>
+              {c.resolution?.note && <span className="reply">Agent: {c.resolution.note}</span>}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

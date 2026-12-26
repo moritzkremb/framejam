@@ -141,6 +141,40 @@ describe("review screens with a data source", () => {
     expect(fullscreen.querySelector(".fc-shortcuts")).toBeNull();
   });
 
+  it("shows the previous version's comments as markers and a list to jump to", async () => {
+    const review = videoReview();
+    review.versions.push({ number: 2, videoPath: "/renders/teaser-2.mp4", createdAt: at });
+    review.comments = [
+      comment({ id: "c1", kind: "pin", time: 4, x: 0.5, y: 0.5, text: "Logo is too small", status: "sent", resolution: { version: 2, note: "Made it twice as big" } }),
+      comment({ id: "c2", kind: "general", time: 1, text: "Too slow", status: "sent" }),
+      comment({ id: "c3", version: 2, kind: "general", time: 6, text: "Better" }),
+    ];
+    await renderReview("rev_video", fakeSource(review).source);
+    const video = host.querySelector("video")!;
+    Object.defineProperty(video, "duration", { value: 10 });
+    act(() => video.dispatchEvent(new Event("loadedmetadata")));
+    await flush();
+
+    const marks = [...host.querySelectorAll<HTMLElement>(".fc-mark.prev[data-marker]")];
+    expect(marks.map((m) => m.textContent)).toEqual(["1", "2"]);
+    expect(marks[1].title).toMatch(/^v1 · .*: Logo is too small$/);
+    expect(host.querySelectorAll(".fc-mark:not(.prev)[data-marker]")).toHaveLength(1);
+
+    const list = host.querySelector<HTMLElement>('[aria-label="Your comments on v1"]')!;
+    expect(list.textContent).toContain("Agent: Made it twice as big");
+    expect(host.querySelector(".fc-pin.prev")).toBeNull();
+    await act(async () => list.querySelectorAll("button")[1].click());
+    await flush();
+    expect(video.currentTime).toBe(4);
+    expect(host.querySelector(".fc-pin.prev")?.textContent).toBe("2");
+
+    act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "]", bubbles: true })));
+    expect(video.currentTime).toBe(6);
+    act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "[", bubbles: true })));
+    act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "[", bubbles: true })));
+    expect(video.currentTime).toBe(1);
+  });
+
   it("picks a playback speed from the menu, steps it with < and >, and toggles normal speed with S", async () => {
     localStorage.removeItem("framejam:rate");
     await renderReview("rev_video", fakeSource(videoReview()).source);

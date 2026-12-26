@@ -12,6 +12,9 @@ export interface Marker {
   /** About the whole video: listed beside the scale instead of at a time. */
   whole?: boolean;
   sent: boolean;
+  /** A comment from the version before this one, shown so the user can check what changed there. */
+  previous?: boolean;
+  title?: string;
 }
 
 const frameCache = new Map<string, string[]>();
@@ -522,15 +525,15 @@ export function Filmstrip({ duration, time, zoom, markers, range, selectedId, fr
         .filter((m) => m.endTime !== undefined)
         .map((m) => {
           const box = clip(m.time, m.endTime!);
-          return box && <span key={`${m.id}-span`} className={cn("fc-mark-span", m.sent ? "sent" : "draft")} style={box.style} />;
+          return box && <span key={`${m.id}-span`} className={cn("fc-mark-span", m.previous ? "prev" : m.sent ? "sent" : "draft")} style={box.style} />;
         })}
       {shownMarks.map((m) => (
         <button
           key={m.id}
           data-marker
           type="button"
-          title={`${formatTime(m.time)}${m.endTime !== undefined ? ` – ${formatTime(m.endTime)}` : ""}`}
-          className={cn("fc-mark", m.sent ? "sent" : "draft", selectedId === m.id && "is-selected")}
+          title={m.title ?? `${formatTime(m.time)}${m.endTime !== undefined ? ` – ${formatTime(m.endTime)}` : ""}`}
+          className={cn("fc-mark", m.previous ? "prev" : m.sent ? "sent" : "draft", selectedId === m.id && "is-selected")}
           style={{ left: `calc(${pct(m.time)} + ${nudge.get(m.id) ?? 0}px)` }}
           onClick={() => onSelect(m.id)}
         >
