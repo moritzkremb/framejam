@@ -50,6 +50,7 @@ function CommentItem({
           <div className="fc-edit" onClick={(e) => e.stopPropagation()}>
             <textarea
               autoFocus
+              onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={async (e) => {
