@@ -8,7 +8,7 @@ import { FeedbackDock, type Anchor } from "@/components/review/dock";
 import { whenLabel } from "@/components/review/comment-list";
 import { Filmstrip, useTimelineZoom, ZoomControls, type Marker } from "@/components/review/filmstrip";
 import { Player, type FloatingNote, type MediaController, type Pin } from "@/components/review/player";
-import { CommentsRail, DownloadButton, ReviewBottom, ReviewHeader, ReviewSidebar, useSidebar, type Shortcut, type SidebarTab } from "@/components/review/review-shell";
+import { CommentsRail, DownloadButton, ReviewBottom, ReviewHeader, ReviewSidebar, ShortcutsButton, useSidebar, type Shortcut, type SidebarTab } from "@/components/review/review-shell";
 import { TranscriptionState, TranscriptPanel, useTranscript, useTranscription } from "@/components/review/transcript";
 import { StoryboardReview } from "@/components/review/storyboard";
 import { useReview, useWidth, type ReviewState } from "@/components/review/use-review";
@@ -447,19 +447,24 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
 
   const bottom = <ReviewBottom r={r} comments={comments} dock={dock} onLatest={() => pickVersion(latest.number)} />;
   const bottomInSide = fullscreen && side.open && !side.overlay;
-  // The page header with its version menu isn't drawn in full screen, so the menu sits at the top right instead.
-  const versionMenu = fullscreen && review.versions.length > 1 && (
-    <Menu label="Versions" trigger={
-      <button type="button" className="fc-btn sm" aria-label="Versions" data-testid="fullscreen-version-menu">
-        v{version.number} <ChevronDown className="fc-i xs" />
-      </button>
-    }>
-      {review.versions.map((v) => (
-        <MenuItem key={v.number} checked={v.number === version.number} hint={v.number === latest.number ? "latest" : undefined} onSelect={() => pickVersion(v.number)}>
-          v{v.number}{v.note ? ` · ${v.note}` : ""}
-        </MenuItem>
-      ))}
-    </Menu>
+  // The page header isn't drawn in full screen, so its shortcuts and version menu sit at the top right instead.
+  const fullscreenActions = fullscreen && (
+    <>
+      <ShortcutsButton shortcuts={SHORTCUTS} />
+      {review.versions.length > 1 && (
+        <Menu label="Versions" trigger={
+          <button type="button" className="fc-btn sm" aria-label="Versions" data-testid="fullscreen-version-menu">
+            v{version.number} <ChevronDown className="fc-i xs" />
+          </button>
+        }>
+          {review.versions.map((v) => (
+            <MenuItem key={v.number} checked={v.number === version.number} hint={v.number === latest.number ? "latest" : undefined} onSelect={() => pickVersion(v.number)}>
+              v{v.number}{v.note ? ` · ${v.note}` : ""}
+            </MenuItem>
+          ))}
+        </Menu>
+      )}
+    </>
   );
 
   const emptyState = (
@@ -482,7 +487,7 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
 
   return (
     <>
-      <ReviewHeader r={r} subline={subline} shortcuts={SHORTCUTS} onPickVersion={pickVersion} />
+      <ReviewHeader r={r} subline={subline} shortcuts={SHORTCUTS} onPickVersion={pickVersion} fullscreen={fullscreen} />
       <div ref={watchRef} className={cn("fc-review", (!side.open || side.overlay) && "railed")}>
         <div className="fc-stage" style={{ "--content-w": `${Math.max(frameWidth, 520)}px` } as CSSProperties}>
           <Player
@@ -568,11 +573,11 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
           </div>
           {!bottomInSide && bottom}
         </div>
-        {(!side.open || side.overlay) && <CommentsRail side={side} count={comments.length} open={isOpen} top={versionMenu} />}
+        {(!side.open || side.overlay) && <CommentsRail side={side} count={comments.length} open={isOpen} top={fullscreenActions} />}
         <ReviewSidebar
           r={r}
           side={side}
-          actions={side.overlay ? undefined : versionMenu}
+          actions={side.overlay ? undefined : fullscreenActions}
           comments={comments}
           selectedId={selectedId}
           emptyState={emptyState}

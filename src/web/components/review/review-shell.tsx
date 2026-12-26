@@ -59,8 +59,8 @@ export type SidebarTab = "comments" | "transcript";
 /** A label and the keys that trigger it, shown one key per chip. */
 export type Shortcut = [label: string, keys: string[]];
 
-/** Keyboard button that lists every shortcut; `?` opens it too. */
-function ShortcutsButton({ shortcuts }: { shortcuts: Shortcut[] }) {
+/** Keyboard button that lists every shortcut; `?` opens it too. Mount one at a time, or `?` opens each. */
+export function ShortcutsButton({ shortcuts }: { shortcuts: Shortcut[] }) {
   const container = useFullscreenContainer();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -197,17 +197,20 @@ export function ReviewHeader({
   subline,
   shortcuts,
   onPickVersion,
+  fullscreen,
 }: {
   r: ReviewState;
   subline: string;
   shortcuts: Shortcut[];
   onPickVersion(n: number): void;
+  /** Full screen shows its own shortcuts button, so this one steps aside. */
+  fullscreen?: boolean;
 }) {
   const { review, version, latest } = r;
   if (!review || !version || !latest) return null;
   return (
     <BackHeader to="/" title={review.title} sub={subline}>
-      <ShortcutsButton shortcuts={shortcuts} />
+      {!fullscreen && <ShortcutsButton shortcuts={shortcuts} />}
       <Menu
         label="Versions and more"
         trigger={
