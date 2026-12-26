@@ -29,6 +29,8 @@ for the app changes; the playbook changes reach installs through the catalog.
   screen.
 - Editing a comment puts the cursor after its text instead of before it.
 - `T` switches between the comments and the transcript.
+- The version menu and the shortcuts button sit at the top right of full screen, under the project's title, clear of
+  the strip at the top of the ChatGPT app's window that takes clicks.
 
 ### Look
 

@@ -315,6 +315,7 @@ export function ReviewSidebar({
   onSelect,
   previous,
   actions,
+  heading,
 }: {
   r: ReviewState;
   side: SidebarState;
@@ -324,6 +325,8 @@ export function ReviewSidebar({
   label?(c: ReviewComment): string;
   /** Beside the hide button (the version menu, in full screen). */
   actions?: ReactNode;
+  /** Above the tabs: the project title, in full screen. */
+  heading?: { title: string; sub: string };
   /** Pinned under the comment list (the comment box, in full screen). */
   footer?: ReactNode;
   /** With a transcript the sidebar has two tabs: comments and the transcript. */
@@ -339,6 +342,12 @@ export function ReviewSidebar({
   const showTranscript = Boolean(transcript) && tab === "transcript";
   return (
     <aside className={cn("fc-side", side.overlay && "overlay")} aria-label={showTranscript ? "Transcript" : "Comments"}>
+      {heading && (
+        <div className="fc-side-title">
+          <div className="t fc-truncate">{heading.title}</div>
+          <div className="s fc-truncate">{heading.sub}</div>
+        </div>
+      )}
       <div className="fc-side-h">
         {transcript ? (
           <div className="fc-tabs" role="tablist">

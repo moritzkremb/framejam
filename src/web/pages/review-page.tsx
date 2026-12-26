@@ -579,6 +579,7 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
           r={r}
           side={side}
           actions={side.overlay ? undefined : fullscreenActions}
+          heading={fullscreen && !side.overlay ? { title: review.title, sub: subline } : undefined}
           comments={comments}
           selectedId={selectedId}
           emptyState={emptyState}
