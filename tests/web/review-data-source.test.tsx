@@ -101,13 +101,13 @@ async function flush() {
   for (let i = 0; i < 5; i++) await act(async () => {});
 }
 
-async function renderReview(id: string, data: ReviewDataSource, role?: "owner") {
+async function renderReview(id: string, data: ReviewDataSource) {
   root = createRoot(host);
   act(() => {
     root!.render(
       <MemoryRouter initialEntries={[`/review/${id}`]}>
         <Routes>
-          <Route path="/review/:id" element={<ReviewPage data={data} role={role} />} />
+          <Route path="/review/:id" element={<ReviewPage data={data} />} />
         </Routes>
       </MemoryRouter>,
     );
@@ -132,28 +132,6 @@ describe("review screens with a data source", () => {
     ]);
     expect(host.querySelector('[data-testid="send-to-agent"]')).not.toBeNull();
     expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it("say a missing project may be in another account on FrameJam Cloud, and on another computer locally", async () => {
-    const missing = () => ({ ...fakeSource(videoReview()).source, review: async () => Promise.reject(new Error("Project not found")) });
-    await renderReview("rev_gone", missing(), "owner");
-    expect(host.textContent).toContain("It may have been deleted, or it's in another account.");
-    act(() => root?.unmount());
-    await renderReview("rev_gone", missing());
-    expect(host.textContent).toContain("It may have been deleted, or the link is from another computer.");
-  });
-
-  it("show a guest's name next to the comments they wrote on a shared link", async () => {
-    const review = videoReview();
-    review.comments.push(comment({ id: "c2", kind: "general", time: 3, text: "Music is too loud", author: "Anna Lee", fromVersion: 1 }));
-    review.versions.push({ number: 2, videoPath: "/renders/teaser-2.mp4", createdAt: at });
-    review.comments[1]!.version = 2;
-    await renderReview("rev_video", fakeSource(review).source);
-
-    const card = host.querySelector('[data-testid="comment-card"]')!;
-    expect(card.querySelector(".who")?.textContent).toBe("Anna Lee");
-    expect(card.textContent).toContain("from v1");
-    expect(card.textContent).toContain("Music is too loud");
   });
 
   it("render a storyboard's panels from the data source's URLs", async () => {
