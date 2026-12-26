@@ -141,6 +141,37 @@ describe("review screens with a data source", () => {
     expect(fullscreen.querySelector(".fc-shortcuts")).toBeNull();
   });
 
+  it("picks a playback speed from the menu, steps it with < and >, and toggles normal speed with S", async () => {
+    localStorage.removeItem("framejam:rate");
+    await renderReview("rev_video", fakeSource(videoReview()).source);
+    const video = host.querySelector("video")!;
+    act(() => video.dispatchEvent(new Event("loadedmetadata")));
+    await flush();
+    const button = () => host.querySelector<HTMLButtonElement>('[data-testid="speed-menu"]')!;
+    act(() => button().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })));
+    await flush();
+    const three = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) => i.textContent?.startsWith("3×"))!;
+    await act(async () => three.click());
+    await flush();
+    expect(video.playbackRate).toBe(3);
+    expect(button().textContent).toBe("3×");
+
+    const key = (k: string) => act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })));
+    key(">");
+    expect(video.playbackRate).toBe(4);
+    key(">");
+    expect(video.playbackRate).toBe(4);
+    key("<");
+    key("<");
+    expect(video.playbackRate).toBe(2);
+    key("s");
+    expect(video.playbackRate).toBe(1);
+    key("s");
+    expect(video.playbackRate).toBe(2);
+    expect(localStorage.getItem("framejam:rate")).toBe("2");
+    localStorage.removeItem("framejam:rate");
+  });
+
   it("switches versions inside full screen and portals to the page after exiting", async () => {
     const review = videoReview();
     review.versions.push({ number: 2, videoPath: "/renders/teaser-2.mp4", createdAt: at });

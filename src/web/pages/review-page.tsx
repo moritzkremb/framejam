@@ -17,10 +17,21 @@ import { localDataSource, type ReviewDataSource } from "@/lib/data-source";
 import { cn, FINISH_KEYS, MOD_KEY, SHIFT_KEY } from "@/lib/utils";
 
 const FPS = 30;
-const RATES = [1, 1.5, 2, 0.5];
+const RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+const RATE_KEY = "framejam:rate";
+
+function readRate() {
+  try {
+    const saved = Number(localStorage.getItem(RATE_KEY));
+    return RATES.includes(saved) ? saved : 1;
+  } catch {
+    return 1;
+  }
+}
 const SHORTCUTS: Shortcut[] = [
   ["Play or pause", ["Space"]],
-  ["Change playback speed", ["S"]],
+  ["Slower or faster", ["<", ">"]],
+  ["Normal speed, or back to your speed", ["S"]],
   ["Full screen", ["F"]],
   ["Show or hide comments", [MOD_KEY, "B"]],
   ["Comments or transcript", ["T"]],
@@ -105,8 +116,10 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
   const [ctrl, setCtrl] = useState<MediaController | null>(null);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [rate, setRate] = useState(1);
-  const rateRef = useRef(1);
+  const [rate, setRate] = useState(readRate);
+  const rateRef = useRef(rate);
+  // What S switches back to after it went to 1×.
+  const lastRate = useRef(rate === 1 ? 2 : rate);
   const [anchor, setAnchor] = useState<Anchor>({ kind: "time" });
   const [whole, setWhole] = useState(false);
   const [text, setText] = useState("");
@@ -207,11 +220,20 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
     else ctrl.play();
   };
 
-  const cycleRate = () => {
-    const next = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
+  const changeRate = (next: number) => {
     rateRef.current = next;
+    if (next !== 1) lastRate.current = next;
     setRate(next);
     ctrl?.setRate(next);
+    try {
+      localStorage.setItem(RATE_KEY, String(next));
+    } catch {
+      /* private mode */
+    }
+  };
+  const stepRate = (dir: 1 | -1) => {
+    const i = RATES.indexOf(rateRef.current);
+    changeRate(RATES[Math.min(RATES.length - 1, Math.max(0, i + dir))]);
   };
 
   const selectComment = (c: ReviewComment, opts: { openSidebar?: boolean } = {}) => {
@@ -300,7 +322,10 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
         togglePlay();
       } else if (e.key === "s" || e.key === "S") {
         e.preventDefault();
-        cycleRate();
+        changeRate(rateRef.current === 1 ? lastRate.current : 1);
+      } else if (e.key === "<" || e.key === ">") {
+        e.preventDefault();
+        stepRate(e.key === ">" ? 1 : -1);
       } else if (e.key === "f" || e.key === "F") {
         e.preventDefault();
         toggleFullscreen();
@@ -428,16 +453,28 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
               <span className="fc-readout">
                 {formatTime(time)} <span>/ {formatTime(duration)}</span>
               </span>
-              <button
-                type="button"
-                className={cn("fc-btn ghost sm fc-rate", rate !== 1 && "on")}
-                aria-label={`Playback speed ${rate}×`}
-                title="Playback speed (S)"
-                onClick={cycleRate}
-                disabled={!ctrl}
+              <Menu
+                label="Playback speed"
+                align="start"
+                trigger={
+                  <button
+                    type="button"
+                    className={cn("fc-btn ghost sm fc-rate", rate !== 1 && "on")}
+                    aria-label={`Playback speed ${rate}×`}
+                    title="Playback speed (< > to change, S for normal)"
+                    disabled={!ctrl}
+                    data-testid="speed-menu"
+                  >
+                    {rate}×
+                  </button>
+                }
               >
-                {rate}×
-              </button>
+                {[...RATES].reverse().map((r) => (
+                  <MenuItem key={r} checked={r === rate} hint={r === 1 ? "normal" : undefined} onSelect={() => changeRate(r)}>
+                    {r}×
+                  </MenuItem>
+                ))}
+              </Menu>
               <span className="fc-grow" />
               {fullscreen && review.versions.length > 1 && (
                 <Menu label="Versions" trigger={
