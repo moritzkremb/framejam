@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.0 (unreleased): transcripts, full screen and the new look
+## 0.7.0 (unreleased): transcripts, comments, full screen and the new look
 
 Fixes and improvements to the local app. FrameJam Cloud isn't in this release; it comes later. You need this npm release
 for the app changes; the playbook changes reach installs through the catalog.
@@ -10,11 +10,24 @@ for the app changes; the playbook changes reach installs through the catalog.
 - A video with only music or silence no longer gets made-up words: FrameJam downloads whisper.cpp's small voice
   detection model (885 KB) with the speech model and only transcribes where someone speaks, which also makes word
   timings more exact. If you already have a speech model, the Transcript tab asks once before downloading it.
-- Transcripts read as short paragraphs of two or three sentences, each with its start time to click.
+- Transcripts read as short paragraphs of two or three sentences, grouped into sections at longer pauses. Each
+  section and paragraph has its start time to click.
+
+### Comments and playback
+
+- Paste or drop images into a comment (up to 6, 10 MB each). The agent gets them with the comment, and you can
+  remove them while editing a draft.
+- From v2 on, the comments you made on the version before show as outlined markers on the timeline and as a list
+  under this version's comments, with the agent's reply. Click one to jump there and see its pin; `[` and `]` jump
+  to the previous or next comment.
+- Playback speeds from 0.25× to 4×, picked from a menu. `<` and `>` step the speed, `S` switches between normal
+  speed and yours, and the speed is remembered.
 
 ### Full screen
 
-- Switch versions from the full-screen video controls. Menus and keyboard shortcuts stay visible in full screen.
+- Switch versions from the full-screen video controls. Menus, messages and keyboard shortcuts stay visible in full
+  screen.
+- Editing a comment puts the cursor after its text instead of before it.
 - `T` switches between the comments and the transcript.
 - The sidebar's tabs and buttons stay clear of the macOS menu bar.
 

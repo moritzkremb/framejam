@@ -364,7 +364,8 @@ turn it off. How it's built and published: [docs/catalog.md](docs/catalog.md).
   that collapses to a rail. Clicking a comment anywhere (pin, timeline marker, corner note) opens the sidebar on it.
   Below 720px wide the sidebar slides over the video instead of taking a column.
 - **The comment box** sits under the timeline. It's attached to the current time by default; click the video to attach
-  a spot (the agent gets that frame with your pin drawn on it), drag across the filmstrip to attach a range, or choose *Whole video*. Enter adds the comment.
+  a spot (the agent gets that frame with your pin drawn on it), drag across the filmstrip to attach a range, or choose *Whole video*. Paste or drop images into it to show what you mean (up to 6); the agent gets them with the
+  comment. Enter adds the comment.
 - **On the video**, a comment shows up only while the playhead is at it: pinned comments as a bubble on their spot,
   time and range comments as a note in the top-left corner. The cursor over the video is a comment bubble.
 - **Agent listening.** The page says "Agent listening" while the agent is inside `wait_for_feedback` (and for 15
@@ -381,12 +382,16 @@ turn it off. How it's built and published: [docs/catalog.md](docs/catalog.md).
   It uses a whisper.cpp model you already have, or downloads one (574 MB) from Hugging Face the first time you press
   **Transcribe**, along with a small voice detection model (885 KB) so music and silence don't turn into made-up words.
   Your video is never uploaded. Press `T` to switch between the comments and the transcript, also in full screen.
-- **Playback speed and full screen.** The speed button next to the time cycles 1×, 1.5×, 2× and 0.5×. Full screen
+- **Your comments on the previous version.** From v2 on, the comments you made on the version before show as outlined
+  markers on the timeline and as a list under this version's comments, with the agent's reply. Click one to jump there
+  and check the change; `[` and `]` jump to the previous or next comment.
+- **Playback speed and full screen.** The speed button next to the time opens a menu from 0.25× to 4×; `<` and `>` step
+  it and `S` switches between normal speed and yours. Full screen
   shows the video with the comments sidebar, and moves the comment box into it.
 - **Download.** The download button next to **Finish review** (or *Download video* in the version menu) saves a copy of
   the version's video wherever you choose.
 - **Keys.** `Space` play/pause, `←/→` step one frame, `Shift+←/→` step one second, `C` focus the comment box,
-  `S` playback speed, `F` full screen, `⌘B` show or hide the comments, `⌘↩` (`Ctrl+Enter`) finish review, `Esc` clear, `?` shortcuts.
+  `<`/`>` slower or faster, `S` normal speed, `[`/`]` previous or next comment, `F` full screen, `⌘B` show or hide the comments, `⌘↩` (`Ctrl+Enter`) finish review, `Esc` clear, `?` shortcuts.
 - **Copy comments as text** (version menu) copies a version's comments as markdown for harnesses without MCP.
 
 </details>
