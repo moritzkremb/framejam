@@ -29,7 +29,6 @@ for the app changes; the playbook changes reach installs through the catalog.
   screen.
 - Editing a comment puts the cursor after its text instead of before it.
 - `T` switches between the comments and the transcript.
-- The sidebar's tabs and buttons stay clear of the macOS menu bar.
 
 ### Look
 

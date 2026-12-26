@@ -319,9 +319,6 @@ a { color: inherit; }
 .fc-review:fullscreen { background: var(--bg); }
 .fc-review:fullscreen .fc-stage > * { max-width: none; }
 .fc-review:fullscreen .fc-stage > .fc-player { flex: 1 1 auto !important; min-height: 0; aspect-ratio: auto !important; }
-/* macOS slides the menu bar over the top of a full-screen page on hover, which swallows clicks there. */
-.fc-review:fullscreen .fc-side-h { height: 100px; padding-top: 48px; }
-.fc-review:fullscreen .fc-rail { padding-top: 56px; }
 .fc-rail > .fc-btn { width: 40px; padding: 0; justify-content: center; }
 .fc-rail > .fc-btn svg { display: none; }
 .fc-side-foot { flex: none; padding: 12px; border-top: 1px solid var(--border); }
