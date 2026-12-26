@@ -39,7 +39,6 @@ for the app changes; the playbook changes reach installs through the catalog.
 
 ### Playbooks (through the catalog)
 
-- New: **Trailer Launch**.
 - Playbooks work in sandboxes with limited network: templates ship GSAP and their fonts instead of loading them from
   a CDN, and no file sits more than two folders below a playbook's root.
 
