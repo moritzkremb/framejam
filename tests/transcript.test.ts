@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paragraphStarts, parseTranscript, wordsBetween } from "../src/core/transcript.ts";
+import { paragraphStarts, parseTranscript, sectionStarts, wordsBetween } from "../src/core/transcript.ts";
 
 const texts = (content: string, name?: string) => parseTranscript(content, name).words.map((w) => w.text);
 
@@ -61,6 +61,15 @@ describe("paragraphs and ranges", () => {
     // One long run-on sentence breaks at a comma once it gets long.
     const runOn = Array.from({ length: 80 }, (_, i) => ({ text: i === 79 ? "end." : i % 10 === 9 ? "and," : "word", start: i * 0.3, end: (i + 1) * 0.3 }));
     expect(paragraphStarts(runOn)).toEqual([0, 60]);
+  });
+
+  it("groups paragraphs into sections at long pauses, and splits sections that run long", () => {
+    const words = [w("Intro.", 0), w("More.", 2), w("After", 6), w("music.", 6.4), w("Next.", 8)];
+    expect(sectionStarts(words, [0, 1, 2, 4])).toEqual([0, 2]);
+    // A paragraph every 20 seconds with no long pause: a new section once 75 seconds have passed.
+    const steady = Array.from({ length: 10 }, (_, i) => w("Line.", i * 20, i * 20 + 19));
+    expect(sectionStarts(steady, steady.map((_, i) => i))).toEqual([0, 4, 8]);
+    expect(sectionStarts([], [])).toEqual([]);
   });
 
   it("quotes the words that overlap a span", () => {

@@ -240,6 +240,30 @@ export function paragraphStarts(words: TranscriptWord[]): number[] {
   return starts;
 }
 
+/** A pause this long (music, a cut, a new scene) starts a new section. */
+const SECTION_PAUSE = 2.5;
+/** Without such a pause, a section ends at the first paragraph break after this many seconds. */
+const SECTION_MAX = 75;
+
+/**
+ * Groups paragraphs (word indexes from `paragraphStarts`) into sections: the index into `paragraphs` where each
+ * section starts. A section starts after a long pause, or once the current one has run long.
+ */
+export function sectionStarts(words: TranscriptWord[], paragraphs: number[]): number[] {
+  if (!paragraphs.length) return [];
+  const starts = [0];
+  let since = words[paragraphs[0]].start;
+  for (let p = 1; p < paragraphs.length; p++) {
+    const i = paragraphs[p];
+    const gap = words[i].start - words[i - 1].end;
+    if (gap >= SECTION_PAUSE || words[i].start - since >= SECTION_MAX) {
+      starts.push(p);
+      since = words[i].start;
+    }
+  }
+  return starts;
+}
+
 /** The words spoken between two times (any overlap counts), joined as text. */
 /** Longer quotes keep their first and last half, so long ranges don't flood the feedback. */
 const MAX_QUOTE_WORDS = 30;

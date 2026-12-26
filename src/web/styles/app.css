@@ -409,6 +409,12 @@ a { color: inherit; }
 .fc-transcript { display: flex; flex-direction: column; gap: 12px; padding: 2px 4px; }
 .fc-transcript p { margin: 0; font: 400 14px/22px var(--font-sans); color: var(--text); }
 .fc-transcript .hint { font: 400 12px/16px var(--font-sans); color: var(--text-3); }
+.fc-transcript .sect { display: flex; flex-direction: column; gap: 12px; }
+.fc-transcript .sect + .sect { margin-top: 10px; }
+.fc-transcript .sect-h { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.fc-transcript .sect-h::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.fc-transcript .sect-h button { padding: 0; border: 0; background: none; font: 500 11px/16px var(--font-mono); letter-spacing: .04em; color: var(--text-3); cursor: pointer; user-select: none; }
+.fc-transcript .sect-h button:hover { color: var(--text); }
 .fc-transcript .para { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; margin-top: 6px; }
 .fc-transcript .para p { transition: color .2s; }
 .fc-transcript.following .para:not(.now) p { color: var(--text-2); }

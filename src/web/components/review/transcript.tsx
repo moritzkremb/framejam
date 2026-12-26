@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { paragraphStarts } from "../../../core/transcript";
+import { paragraphStarts, sectionStarts } from "../../../core/transcript";
 import { formatTime, type ReviewVersion, type Transcript, type TranscriptionStatus, type TranscriptWord } from "@/lib/api";
 import type { ReviewDataSource } from "@/lib/data-source";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,9 @@ export function wordIndexAt(words: TranscriptWord[], t: number) {
   return found;
 }
 
+/** Transcribers that leave out punctuation also leave paragraphs starting in lower case. */
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 const FILLER = /^(u+m+|u+h+|e+r+m+|h+m+|m+h*m+|a+h+)[,.!?…]*$/i;
 
 /** After the user scrolls the transcript, it stops following playback for this long. */
@@ -68,9 +71,11 @@ export function TranscriptPanel({ transcript, time, playing, canComment, range, 
   const speaking = current >= 0 && time < words[current].end + 0.3 ? current : -1;
 
   // Worked out here rather than read from the saved transcript, so older transcripts get today's paragraphs too.
-  const blocks = useMemo(() => {
+  const { blocks, sections } = useMemo(() => {
     const starts = paragraphStarts(words);
-    return starts.map((s, i) => ({ from: s, to: starts[i + 1] ?? words.length }));
+    const blocks = starts.map((s, i) => ({ from: s, to: starts[i + 1] ?? words.length }));
+    const sections = sectionStarts(words, starts).map((s, i, all) => blocks.slice(s, all[i + 1] ?? blocks.length));
+    return { blocks, sections };
   }, [words]);
 
   // Thousands of words: they render once, and the spoken one is marked directly instead of re-rendering every frame.
@@ -78,25 +83,40 @@ export function TranscriptPanel({ transcript, time, playing, canComment, range, 
   const rangeEnd = range?.end;
   const body = useMemo(
     () =>
-      blocks.map((b) => (
-        <div key={b.from} className="para" data-p={b.from}>
-          <button type="button" className="at" data-at={b.from} title="Jump here">
-            {formatTime(words[b.from].start, false)}
-          </button>
-          <p>
-            {words.slice(b.from, b.to).map((w, k) => (
-              <span
-                key={k}
-                data-i={b.from + k}
-                className={cn(FILLER.test(w.text) && "filler", rangeStart !== undefined && rangeEnd !== undefined && w.end > rangeStart && w.start < rangeEnd && "sel")}
-              >
-                {w.text}{" "}
-              </span>
+      sections.map((section) => {
+        const first = section[0].from;
+        const last = section.at(-1)!.to - 1;
+        return (
+          <section key={first} className="sect">
+            {sections.length > 1 && (
+              <div className="sect-h">
+                <button type="button" data-at={first} title="Jump here">
+                  {formatTime(words[first].start, false)} – {formatTime(words[last].end, false)}
+                </button>
+              </div>
+            )}
+            {section.map((b) => (
+              <div key={b.from} className="para" data-p={b.from}>
+                <button type="button" className="at" data-at={b.from} title="Jump here">
+                  {formatTime(words[b.from].start, false)}
+                </button>
+                <p>
+                  {words.slice(b.from, b.to).map((w, k) => (
+                    <span
+                      key={k}
+                      data-i={b.from + k}
+                      className={cn(FILLER.test(w.text) && "filler", rangeStart !== undefined && rangeEnd !== undefined && w.end > rangeStart && w.start < rangeEnd && "sel")}
+                    >
+                      {k === 0 ? capitalize(w.text) : w.text}{" "}
+                    </span>
+                  ))}
+                </p>
+              </div>
             ))}
-          </p>
-        </div>
-      )),
-    [blocks, words, rangeStart, rangeEnd],
+          </section>
+        );
+      }),
+    [sections, words, rangeStart, rangeEnd],
   );
 
   useEffect(() => {
