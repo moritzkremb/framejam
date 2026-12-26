@@ -59,20 +59,28 @@ export type SidebarTab = "comments" | "transcript";
 /** A label and the keys that trigger it, shown one key per chip. */
 export type Shortcut = [label: string, keys: string[]];
 
-/** Keyboard button that lists every shortcut; `?` opens it too. Mount one at a time, or `?` opens each. */
-export function ShortcutsButton({ shortcuts }: { shortcuts: Shortcut[] }) {
+/**
+ * Keyboard button that lists every shortcut; `?` opens it too. Mount one at a time, or `?` opens each. Pass `open`
+ * and `onOpenChange` to keep the list open when another copy of the button takes over (leaving full screen).
+ */
+export function ShortcutsButton({ shortcuts, open: openProp, onOpenChange }: { shortcuts: Shortcut[]; open?: boolean; onOpenChange?(open: boolean): void }) {
   const container = useFullscreenContainer();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openProp ?? ownOpen;
+  const setOpen = (next: boolean) => {
+    setOwnOpen(next);
+    onOpenChange?.(next);
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey || target?.closest?.("input, textarea, [contenteditable=true]")) return;
       e.preventDefault();
-      setOpen((o) => !o);
+      setOpen(!open);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  });
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
@@ -198,6 +206,8 @@ export function ReviewHeader({
   shortcuts,
   onPickVersion,
   fullscreen,
+  shortcutsOpen,
+  onShortcutsOpen,
 }: {
   r: ReviewState;
   subline: string;
@@ -205,12 +215,14 @@ export function ReviewHeader({
   onPickVersion(n: number): void;
   /** Full screen shows its own shortcuts button, so this one steps aside. */
   fullscreen?: boolean;
+  shortcutsOpen?: boolean;
+  onShortcutsOpen?(open: boolean): void;
 }) {
   const { review, version, latest } = r;
   if (!review || !version || !latest) return null;
   return (
     <BackHeader to="/" title={review.title} sub={subline}>
-      {!fullscreen && <ShortcutsButton shortcuts={shortcuts} />}
+      {!fullscreen && <ShortcutsButton shortcuts={shortcuts} open={shortcutsOpen} onOpenChange={onShortcutsOpen} />}
       <Menu
         label="Versions and more"
         trigger={

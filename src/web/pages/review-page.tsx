@@ -132,6 +132,7 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const watchRef = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const side = useSidebar(width, fullscreen);
   const [sideTab, setSideTab] = useState<SidebarTab>("comments");
   const transcript = useTranscript(data, review.id, version);
@@ -450,7 +451,7 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
   // The page header isn't drawn in full screen, so its shortcuts and version menu sit at the top right instead.
   const fullscreenActions = fullscreen && (
     <>
-      <ShortcutsButton shortcuts={SHORTCUTS} />
+      <ShortcutsButton shortcuts={SHORTCUTS} open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       {review.versions.length > 1 && (
         <Menu label="Versions" trigger={
           <button type="button" className="fc-btn sm" aria-label="Versions" data-testid="fullscreen-version-menu">
@@ -487,7 +488,7 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
 
   return (
     <>
-      <ReviewHeader r={r} subline={subline} shortcuts={SHORTCUTS} onPickVersion={pickVersion} fullscreen={fullscreen} />
+      <ReviewHeader r={r} subline={subline} shortcuts={SHORTCUTS} onPickVersion={pickVersion} fullscreen={fullscreen} shortcutsOpen={shortcutsOpen} onShortcutsOpen={setShortcutsOpen} />
       <div ref={watchRef} className={cn("fc-review", (!side.open || side.overlay) && "railed")}>
         <div className="fc-stage" style={{ "--content-w": `${Math.max(frameWidth, 520)}px` } as CSSProperties}>
           <Player
