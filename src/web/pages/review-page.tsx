@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Maximize, MessageSquarePlus, Minimize, MousePointerClick, MoveHorizontal, Pause, Play } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Maximize, MessageSquarePlus, Minimize, MousePointerClick, MoveHorizontal, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -447,6 +447,20 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
 
   const bottom = <ReviewBottom r={r} comments={comments} dock={dock} onLatest={() => pickVersion(latest.number)} />;
   const bottomInSide = fullscreen && side.open && !side.overlay;
+  // The page header with its version menu isn't drawn in full screen, so the menu sits at the top right instead.
+  const versionMenu = fullscreen && review.versions.length > 1 && (
+    <Menu label="Versions" trigger={
+      <button type="button" className="fc-btn sm" aria-label="Versions" data-testid="fullscreen-version-menu">
+        v{version.number} <ChevronDown className="fc-i xs" />
+      </button>
+    }>
+      {review.versions.map((v) => (
+        <MenuItem key={v.number} checked={v.number === version.number} hint={v.number === latest.number ? "latest" : undefined} onSelect={() => pickVersion(v.number)}>
+          v{v.number}{v.note ? ` · ${v.note}` : ""}
+        </MenuItem>
+      ))}
+    </Menu>
+  );
 
   const emptyState = (
     <div className="fc-side-empty">
@@ -516,19 +530,6 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
                 ))}
               </Menu>
               <span className="fc-grow" />
-              {fullscreen && review.versions.length > 1 && (
-                <Menu label="Versions" trigger={
-                  <button type="button" className="fc-btn sm" aria-label="Versions" data-testid="fullscreen-version-menu">
-                    v{version.number}
-                  </button>
-                }>
-                  {review.versions.map((v) => (
-                    <MenuItem key={v.number} checked={v.number === version.number} onSelect={() => pickVersion(v.number)}>
-                      v{v.number}{v.note ? ` · ${v.note}` : ""}
-                    </MenuItem>
-                  ))}
-                </Menu>
-              )}
               <ZoomControls zoom={zoom} time={time} />
               <button type="button" className="fc-btn ghost icon sm round" aria-label="Previous frame" onClick={() => step(-1)}>
                 <ChevronLeft className="fc-i sm" />
@@ -567,10 +568,11 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
           </div>
           {!bottomInSide && bottom}
         </div>
-        {(!side.open || side.overlay) && <CommentsRail side={side} count={comments.length} open={isOpen} />}
+        {(!side.open || side.overlay) && <CommentsRail side={side} count={comments.length} open={isOpen} top={versionMenu} />}
         <ReviewSidebar
           r={r}
           side={side}
+          actions={side.overlay ? undefined : versionMenu}
           comments={comments}
           selectedId={selectedId}
           emptyState={emptyState}

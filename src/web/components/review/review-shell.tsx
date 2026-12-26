@@ -299,6 +299,7 @@ export function ReviewSidebar({
   onTab,
   onSelect,
   previous,
+  actions,
 }: {
   r: ReviewState;
   side: SidebarState;
@@ -306,6 +307,8 @@ export function ReviewSidebar({
   selectedId: string | null;
   emptyState: ReactNode;
   label?(c: ReviewComment): string;
+  /** Beside the hide button (the version menu, in full screen). */
+  actions?: ReactNode;
   /** Pinned under the comment list (the comment box, in full screen). */
   footer?: ReactNode;
   /** With a transcript the sidebar has two tabs: comments and the transcript. */
@@ -338,6 +341,7 @@ export function ReviewSidebar({
           </>
         )}
         <span className="fc-grow" />
+        {actions}
         <button type="button" className="fc-btn ghost icon sm round" aria-label="Hide comments" title={`Hide comments (${MOD_KEY}B)`} onClick={() => side.setOpen(false)}>
           {side.overlay ? <X className="fc-i sm" /> : <ChevronRight className="fc-i sm" />}
         </button>
@@ -402,9 +406,10 @@ function PreviousComments({
   );
 }
 
-export function CommentsRail({ side, count, open }: { side: SidebarState; count: number; open: boolean }) {
+export function CommentsRail({ side, count, open, top }: { side: SidebarState; count: number; open: boolean; top?: ReactNode }) {
   return (
     <div className="fc-rail">
+      {top}
       <button type="button" className="fc-railbtn" aria-label="Show comments" title={`Show comments (${MOD_KEY}B)`} onClick={() => side.setOpen(true)}>
         <ChevronLeft className="fc-i sm" />
       </button>
