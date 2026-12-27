@@ -320,12 +320,14 @@ a { color: inherit; }
 :is(.fc-review:fullscreen, .fc-review.full-window) { background: var(--bg); }
 :is(.fc-review:fullscreen, .fc-review.full-window) .fc-stage > * { max-width: none; }
 :is(.fc-review:fullscreen, .fc-review.full-window) .fc-stage > .fc-player { flex: 1 1 auto !important; min-height: 0; aspect-ratio: auto !important; }
-/* Desktop apps such as ChatGPT keep a strip at the top of the window for dragging it, which takes clicks there even
-   in full screen. Only text goes in that strip. */
+/* In full screen the ChatGPT app keeps its hidden browser toolbar over the top ~80px of the screen, which swallows
+   the mouse there. Only text goes in that strip. */
 .fc-side-title { flex: none; height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 16px; border-bottom: 1px solid var(--border); }
+.fc-review:fullscreen .fc-side-title { height: 88px; justify-content: flex-end; padding-bottom: 12px; }
 .fc-side-title .t { font: 500 13px/16px var(--font-sans); color: var(--text); }
 .fc-side-title .s { font: 400 11px/14px var(--font-sans); color: var(--text-3); }
-:is(.fc-review:fullscreen, .fc-review.full-window) .fc-rail { padding-top: 56px; }
+.fc-review.full-window .fc-rail { padding-top: 56px; }
+.fc-review:fullscreen .fc-rail { padding-top: 96px; }
 .fc-rail > .fc-btn:not(.icon) { width: 40px; padding: 0; justify-content: center; }
 .fc-rail > .fc-btn:not(.icon) svg { display: none; }
 .fc-side-foot { flex: none; padding: 12px; border-top: 1px solid var(--border); }

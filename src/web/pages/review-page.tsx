@@ -143,10 +143,15 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
   const hasTranscriptTab = Boolean(transcript || transcription || version?.transcript);
 
   useEffect(() => {
-    const onChange = () => setNativeFullscreen(Boolean(document.fullscreenElement) && document.fullscreenElement === watchRef.current);
+    const onChange = () => {
+      const on = Boolean(document.fullscreenElement) && document.fullscreenElement === watchRef.current;
+      setNativeFullscreen(on);
+      if (on) setFullWindow(false);
+    };
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
+
 
   // Follow the playhead.
   useEffect(() => {
@@ -241,6 +246,10 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
     const el = watchRef.current;
     if (!el?.requestFullscreen || !document.fullscreenEnabled) return setFullWindow(true);
     el.requestFullscreen().catch(() => setFullWindow(true));
+    // The Claude app accepts the request but never settles it.
+    setTimeout(() => {
+      if (document.fullscreenElement !== el) setFullWindow(true);
+    }, 500);
   };
 
   const focusBox = () => requestAnimationFrame(() => boxRef.current?.focus());
