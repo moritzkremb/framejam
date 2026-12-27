@@ -6,7 +6,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "framejam@0.6.0",
+        "framejam@0.7.0",
         "--stdio"
       ]
     }
