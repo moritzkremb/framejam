@@ -185,6 +185,22 @@ describe("review screens with a data source", () => {
     act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "[", bubbles: true })));
     act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "[", bubbles: true })));
     expect(video.currentTime).toBe(1);
+
+    const toggle = async () => {
+      act(() => host.querySelector('[data-testid="version-menu"]')!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })));
+      await flush();
+      const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) => i.textContent?.startsWith("Show comments from v1"))!;
+      await act(async () => item.click());
+      await flush();
+    };
+    await toggle();
+    expect(host.querySelector('[aria-label="Your comments on v1"]')).toBeNull();
+    expect(host.querySelectorAll(".fc-mark.prev[data-marker]")).toHaveLength(0);
+    expect(localStorage.getItem("framejam:previous-comments")).toBe("hidden");
+    await toggle();
+    expect(host.querySelector('[aria-label="Your comments on v1"]')).not.toBeNull();
+    expect(host.querySelectorAll(".fc-mark.prev[data-marker]")).toHaveLength(2);
+    localStorage.removeItem("framejam:previous-comments");
   });
 
   it("picks a playback speed from the menu, steps it with < and >, and toggles normal speed with S", async () => {
@@ -230,7 +246,7 @@ describe("review screens with a data source", () => {
       document.dispatchEvent(new Event("fullscreenchange"));
     });
     setFullscreen(fullscreen);
-    act(() => fullscreen.querySelector('[data-testid="fullscreen-version-menu"]')!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })));
+    act(() => fullscreen.querySelector('[data-testid="version-menu"]')!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })));
     await flush();
     const menu = document.querySelector('[role="menu"]')!;
     expect(menu).not.toBeNull();

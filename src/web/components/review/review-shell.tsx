@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Clock, Copy, Download, Keyboard, Loader2, MessageSquare, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Clock, Copy, Download, History, Keyboard, Loader2, MessageSquare, X } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -200,11 +200,15 @@ export function DownloadButton({ data, review, version }: { data: ReviewDataSour
   );
 }
 
+/** Whether the comments left on the version before show on this one. */
+export type PreviousToggle = { version: number; shown: boolean; onToggle(): void };
+
 export function ReviewHeader({
   r,
   subline,
   shortcuts,
   onPickVersion,
+  previous,
   fullscreen,
   shortcutsOpen,
   onShortcutsOpen,
@@ -213,57 +217,71 @@ export function ReviewHeader({
   subline: string;
   shortcuts: Shortcut[];
   onPickVersion(n: number): void;
-  /** Full screen shows its own shortcuts button, so this one steps aside. */
+  previous?: PreviousToggle;
+  /** Full screen shows its own shortcuts button and version menu, so these step aside. */
   fullscreen?: boolean;
   shortcutsOpen?: boolean;
   onShortcutsOpen?(open: boolean): void;
 }) {
-  const { review, version, latest } = r;
-  if (!review || !version || !latest) return null;
+  const { review } = r;
+  if (!review) return null;
   return (
     <BackHeader to="/" title={review.title} sub={subline}>
       {!fullscreen && <ShortcutsButton shortcuts={shortcuts} open={shortcutsOpen} onOpenChange={onShortcutsOpen} />}
-      <Menu
-        label="Versions and more"
-        trigger={
-          <button type="button" className="fc-btn sm" aria-label="Versions and more" data-testid="version-menu">
-            v{version.number} <ChevronDown className="fc-i xs" />
-          </button>
-        }
-      >
-        <MenuLabel>Version</MenuLabel>
-        {review.versions.map((v) => (
-          <MenuItem
-            key={v.number}
-            checked={v.number === version.number}
-            hint={v.number === latest.number ? "latest" : relativeTime(v.createdAt)}
-            onSelect={() => onPickVersion(v.number)}
-          >
-            v{v.number}
-            {v.note ? ` · ${v.note}` : ""}
-          </MenuItem>
-        ))}
-        <MenuSeparator />
-        <MenuItem
-          icon={<Copy className="fc-i sm" />}
-          onSelect={async () => {
-            try {
-              await copyText(await r.data.prompt(review.id, version.number));
-              toast.success("Comments copied as text", { description: "Paste them into any agent chat." });
-            } catch (e) {
-              toast.error((e as Error).message);
-            }
-          }}
-        >
-          Copy comments as text
-        </MenuItem>
-        {version.videoPath && (
-          <MenuItem icon={<Download className="fc-i sm" />} onSelect={() => void downloadVideo(r.data, review, version)}>
-            Download video
-          </MenuItem>
-        )}
-      </Menu>
+      {!fullscreen && <VersionMenu r={r} onPickVersion={onPickVersion} previous={previous} />}
     </BackHeader>
+  );
+}
+
+export function VersionMenu({ r, onPickVersion, previous }: { r: ReviewState; onPickVersion(n: number): void; previous?: PreviousToggle }) {
+  const { review, version, latest } = r;
+  if (!review || !version || !latest) return null;
+  return (
+    <Menu
+      label="Versions and more"
+      trigger={
+        <button type="button" className="fc-btn sm" aria-label="Versions and more" data-testid="version-menu">
+          v{version.number} <ChevronDown className="fc-i xs" />
+        </button>
+      }
+    >
+      <MenuLabel>Version</MenuLabel>
+      {review.versions.map((v) => (
+        <MenuItem
+          key={v.number}
+          checked={v.number === version.number}
+          hint={v.number === latest.number ? "latest" : relativeTime(v.createdAt)}
+          onSelect={() => onPickVersion(v.number)}
+        >
+          v{v.number}
+          {v.note ? ` · ${v.note}` : ""}
+        </MenuItem>
+      ))}
+      <MenuSeparator />
+      {previous && (
+        <MenuItem icon={<History className="fc-i sm" />} checked={previous.shown} onSelect={previous.onToggle}>
+          Show comments from v{previous.version}
+        </MenuItem>
+      )}
+      <MenuItem
+        icon={<Copy className="fc-i sm" />}
+        onSelect={async () => {
+          try {
+            await copyText(await r.data.prompt(review.id, version.number));
+            toast.success("Comments copied as text", { description: "Paste them into any agent chat." });
+          } catch (e) {
+            toast.error((e as Error).message);
+          }
+        }}
+      >
+        Copy comments as text
+      </MenuItem>
+      {version.videoPath && (
+        <MenuItem icon={<Download className="fc-i sm" />} onSelect={() => void downloadVideo(r.data, review, version)}>
+          Download video
+        </MenuItem>
+      )}
+    </Menu>
   );
 }
 
@@ -323,7 +341,7 @@ export function ReviewSidebar({
   selectedId: string | null;
   emptyState: ReactNode;
   label?(c: ReviewComment): string;
-  /** Beside the hide button (the version menu, in full screen). */
+  /** Beside the heading, or beside the hide button without one (the shortcuts and version menu, in full screen). */
   actions?: ReactNode;
   /** Above the tabs: the project title, in full screen. */
   heading?: { title: string; sub: string };
@@ -344,8 +362,11 @@ export function ReviewSidebar({
     <aside className={cn("fc-side", side.overlay && "overlay")} aria-label={showTranscript ? "Transcript" : "Comments"}>
       {heading && (
         <div className="fc-side-title">
-          <div className="t fc-truncate">{heading.title}</div>
-          <div className="s fc-truncate">{heading.sub}</div>
+          <div className="fc-grow">
+            <div className="t fc-truncate">{heading.title}</div>
+            <div className="s fc-truncate">{heading.sub}</div>
+          </div>
+          {actions}
         </div>
       )}
       <div className="fc-side-h">
@@ -365,7 +386,7 @@ export function ReviewSidebar({
           </>
         )}
         <span className="fc-grow" />
-        {actions}
+        {!heading && actions}
         <button type="button" className="fc-btn ghost icon sm round" aria-label="Hide comments" title={`Hide comments (${MOD_KEY}B)`} onClick={() => side.setOpen(false)}>
           {side.overlay ? <X className="fc-i sm" /> : <ChevronRight className="fc-i sm" />}
         </button>

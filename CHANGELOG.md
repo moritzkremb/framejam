@@ -19,19 +19,19 @@ for the app changes; the playbook changes reach installs through the catalog.
   remove them while editing a draft.
 - From v2 on, the comments you made on the version before show as outlined markers on the timeline and as a list
   under this version's comments, with the agent's reply. Click one to jump there and see its pin; `[` and `]` jump
-  to the previous or next comment.
+  to the previous or next comment. Turn them off or on from the version menu; the choice is remembered.
 - Playback speeds from 0.25× to 4×, picked from a menu. `<` and `>` step the speed, `S` switches between normal
   speed and yours, and the speed is remembered.
 
 ### Full screen
 
-- Switch versions from the full-screen video controls. Menus, messages and keyboard shortcuts stay visible in full
-  screen.
+- Menus, messages and keyboard shortcuts stay visible in full screen.
 - Editing a comment puts the cursor after its text instead of before it.
 - `T` switches between the comments and the transcript.
-- Where the page can't go full screen (the Claude app), full screen fills the window instead. `F` or `Esc` leaves.
-- The version menu and the shortcuts button sit at the top right of full screen, under the project's title, clear of
-  the strip at the top of the ChatGPT app's window that takes clicks.
+- Where the page can't go full screen (the Claude app), full screen fills the app's browser instead. `F` or `Esc`
+  leaves.
+- Full screen keeps the project's title, the shortcuts button and the same version menu at the top of the comments,
+  as outside it, and keeps them clear of the strip at the top of the ChatGPT app that takes clicks.
 
 ### Look
 

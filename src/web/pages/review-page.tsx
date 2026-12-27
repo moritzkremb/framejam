@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Maximize, MessageSquarePlus, Minimize, MousePointerClick, MoveHorizontal, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize, MessageSquarePlus, Minimize, MousePointerClick, MoveHorizontal, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -8,7 +8,7 @@ import { FeedbackDock, type Anchor } from "@/components/review/dock";
 import { whenLabel } from "@/components/review/comment-list";
 import { Filmstrip, useTimelineZoom, ZoomControls, type Marker } from "@/components/review/filmstrip";
 import { Player, type FloatingNote, type MediaController, type Pin } from "@/components/review/player";
-import { CommentsRail, DownloadButton, ReviewBottom, ReviewHeader, ReviewSidebar, ShortcutsButton, useSidebar, type Shortcut, type SidebarTab } from "@/components/review/review-shell";
+import { CommentsRail, DownloadButton, ReviewBottom, ReviewHeader, ReviewSidebar, ShortcutsButton, useSidebar, VersionMenu, type PreviousToggle, type Shortcut, type SidebarTab } from "@/components/review/review-shell";
 import { TranscriptionState, TranscriptPanel, useTranscript, useTranscription } from "@/components/review/transcript";
 import { StoryboardReview } from "@/components/review/storyboard";
 import { useReview, useWidth, type ReviewState } from "@/components/review/use-review";
@@ -27,6 +27,16 @@ function readRate() {
     return RATES.includes(saved) ? saved : 1;
   } catch {
     return 1;
+  }
+}
+const PREVIOUS_KEY = "framejam:previous-comments";
+const NONE: ReviewComment[] = [];
+
+function readShowPrevious() {
+  try {
+    return localStorage.getItem(PREVIOUS_KEY) !== "hidden";
+  } catch {
+    return true;
   }
 }
 const SHORTCUTS: Shortcut[] = [
@@ -188,13 +198,29 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
   );
   const indexOf = useMemo(() => new Map(comments.map((c, i) => [c.id, i + 1])), [comments]);
   // What the user said about the version before, so they can jump to each spot and check the change.
-  const previous = useMemo(
+  const allPrevious = useMemo(
     () =>
       review.comments
         .filter((c) => c.version === version.number - 1 && c.status !== "draft")
         .sort((a, b) => a.time - b.time || a.createdAt.localeCompare(b.createdAt)),
     [review, version],
   );
+  const [showPrevious, setShowPrevious] = useState(readShowPrevious);
+  const previous = showPrevious ? allPrevious : NONE;
+  const previousToggle: PreviousToggle | undefined = allPrevious.length
+    ? {
+        version: version.number - 1,
+        shown: showPrevious,
+        onToggle: () => {
+          setShowPrevious(!showPrevious);
+          try {
+            localStorage.setItem(PREVIOUS_KEY, showPrevious ? "hidden" : "shown");
+          } catch {
+            // Private windows may refuse storage; the choice still holds until reload.
+          }
+        },
+      }
+    : undefined;
   const prevIndexOf = useMemo(() => new Map(previous.map((c, i) => [c.id, i + 1])), [previous]);
 
   const duration = ctrl?.duration || 0;
@@ -476,19 +502,7 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
   const fullscreenActions = fullscreen && (
     <>
       <ShortcutsButton shortcuts={SHORTCUTS} open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
-      {review.versions.length > 1 && (
-        <Menu label="Versions" trigger={
-          <button type="button" className="fc-btn sm" aria-label="Versions" data-testid="fullscreen-version-menu">
-            v{version.number} <ChevronDown className="fc-i xs" />
-          </button>
-        }>
-          {review.versions.map((v) => (
-            <MenuItem key={v.number} checked={v.number === version.number} hint={v.number === latest.number ? "latest" : undefined} onSelect={() => pickVersion(v.number)}>
-              v{v.number}{v.note ? ` · ${v.note}` : ""}
-            </MenuItem>
-          ))}
-        </Menu>
-      )}
+      <VersionMenu r={r} onPickVersion={pickVersion} previous={previousToggle} />
     </>
   );
 
@@ -512,7 +526,7 @@ function VideoReview({ r, width, resumeTime }: { r: ReviewState; width: number; 
 
   return (
     <>
-      <ReviewHeader r={r} subline={subline} shortcuts={SHORTCUTS} onPickVersion={pickVersion} fullscreen={fullscreen} shortcutsOpen={shortcutsOpen} onShortcutsOpen={setShortcutsOpen} />
+      <ReviewHeader r={r} subline={subline} shortcuts={SHORTCUTS} onPickVersion={pickVersion} previous={previousToggle} fullscreen={fullscreen} shortcutsOpen={shortcutsOpen} onShortcutsOpen={setShortcutsOpen} />
       <div ref={watchRef} className={cn("fc-review", (!side.open || side.overlay) && "railed", fullWindow && "full-window")}>
         <div className="fc-stage" style={{ "--content-w": `${Math.max(frameWidth, 520)}px` } as CSSProperties}>
           <Player
