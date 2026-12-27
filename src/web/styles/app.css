@@ -133,6 +133,7 @@ a { color: inherit; }
 .fc-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 
 /* ---------- Toasts (sonner, unstyled) ---------- */
+.fc-toaster { position: fixed; top: 0; left: 0; z-index: 100; }
 [data-sonner-toast].fc-toast { width: min(380px, calc(100vw - 32px)); }
 .fc-toast .ic { color: var(--agent); }
 .fc-toast [data-content] { flex: 1; min-width: 0; }
@@ -315,12 +316,20 @@ a { color: inherit; }
 .fc-stage { min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; gap: var(--space-3); padding: var(--space-4); overflow: hidden auto; }
 .fc-stage > * { flex: none; width: 100%; max-width: var(--content-w, 1100px); margin-left: auto; margin-right: auto; }
 .fc-stage > .fc-player { max-width: none; }
-.fc-review:fullscreen { background: var(--bg); }
-.fc-review:fullscreen .fc-stage > * { max-width: none; }
-.fc-review:fullscreen .fc-stage > .fc-player { flex: 1 1 auto !important; min-height: 0; aspect-ratio: auto !important; }
-/* macOS slides the menu bar over the top of a full-screen page on hover, which swallows clicks there. */
-.fc-review:fullscreen .fc-side-h { height: 92px; padding-top: 40px; }
-.fc-review:fullscreen .fc-rail { padding-top: 48px; }
+.fc-review.full-window { position: fixed; inset: 0; z-index: 40; }
+:is(.fc-review:fullscreen, .fc-review.full-window) { background: var(--bg); }
+:is(.fc-review:fullscreen, .fc-review.full-window) .fc-stage > * { max-width: none; }
+:is(.fc-review:fullscreen, .fc-review.full-window) .fc-stage > .fc-player { flex: 1 1 auto !important; min-height: 0; aspect-ratio: auto !important; }
+/* In full screen the ChatGPT app keeps its hidden browser toolbar over the top ~80px of the screen, which swallows
+   the mouse there. Nothing clickable goes in that strip. */
+.fc-side-title { flex: none; height: 56px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--border); }
+.fc-review:fullscreen .fc-side-title { height: 128px; align-items: flex-end; padding-bottom: 10px; }
+.fc-side-title .t { font: 500 13px/16px var(--font-sans); color: var(--text); }
+.fc-side-title .s { font: 400 11px/14px var(--font-sans); color: var(--text-3); }
+.fc-review.full-window .fc-rail { padding-top: 56px; }
+.fc-review:fullscreen .fc-rail { padding-top: 96px; }
+.fc-rail > .fc-btn:not(.icon) { width: 40px; padding: 0; justify-content: center; }
+.fc-rail > .fc-btn:not(.icon) svg { display: none; }
 .fc-side-foot { flex: none; padding: 12px; border-top: 1px solid var(--border); }
 .fc-side-foot .fc-dock { position: static; padding: 0; background: none; }
 .fc-side-foot .fc-dock .box { box-shadow: inset 0 0 0 1px var(--border); }
@@ -346,20 +355,6 @@ a { color: inherit; }
 .fc-side-empty { display: flex; flex-direction: column; gap: 6px; padding: 4px 2px; }
 .fc-side-empty p { margin: 0; font: 400 13px/19px var(--font-sans); color: var(--text-2); }
 .fc-side-empty .fc-ways { max-width: none; margin-top: 6px; }
-
-/* Narrow pages: the comments sit under the video and the whole page scrolls, like a phone page should. */
-.fc-review.stacked { display: flex; flex-direction: column; overflow: hidden auto; }
-.fc-review.stacked .fc-stage { flex: none; overflow: visible; justify-content: flex-start; padding: var(--space-3); }
-.fc-review.stacked .fc-stage > .fc-player { max-height: 65dvh; }
-.fc-review.stacked .fc-stage > .fc-board-wrap { flex: none; overflow: visible; }
-.fc-side.stacked { flex: none; min-height: auto; border-left: 0; border-top: 1px solid var(--border); }
-.fc-side.stacked .fc-side-body { flex: none; overflow: visible; }
-.fc-dock .tools { flex-wrap: wrap; row-gap: 6px; }
-.fc-dock .fc-chip-btn.on { background: var(--accent-soft); color: var(--accent-text); }
-/* Touch screens have no keyboard to hint at. */
-@media (hover: none) {
-  .fc-kbd, .fc-shortcuts-btn { display: none; }
-}
 .fc-rail { border-left: 1px solid var(--border); }
 
 /* Comments: one card under another */
@@ -378,12 +373,6 @@ a { color: inherit; }
 .fc-player .frame { position: relative; aspect-ratio: auto; height: auto; overflow: hidden; cursor: default; border-radius: var(--radius-lg); background: var(--video); box-shadow: 0 0 0 1px var(--border); }
 .fc-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--video); }
 .fc-overlay { position: absolute; inset: 0; }
-/* The live preview: the composition at its own size, scaled into the frame. Clicks go to the overlay above it. */
-.fc-live { position: absolute; inset: 0; overflow: hidden; background: var(--video); }
-.fc-live iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
-.fc-target { position: absolute; border: 1.5px solid var(--accent); border-radius: 4px; background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); pointer-events: none; animation: fc-fade .15s ease-out; }
-.fc-source { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 32px; }
-.fc-source .note { color: var(--text-3); font: 400 12px/16px var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 /* A comment bubble with a plus; the hotspot is the tail at the bottom left. */
 .fc-overlay.interactive {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 25V8a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5H8z' fill='%23d4ff3a' stroke='%23121400' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M15 8.5v8M11 12.5h8' stroke='%23121400' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 3 25, pointer;
@@ -399,8 +388,6 @@ a { color: inherit; }
 .fc-note.draft .n { background: var(--accent); color: var(--on-accent); }
 .fc-note.sent .n { background: rgba(255, 255, 255, .2); color: var(--on-video); }
 .fc-note.is-selected { outline: 2px solid var(--on-video); outline-offset: 1px; }
-.fc-note .who { margin-right: 6px; font-weight: 600; }
-.fc-note.more { padding: 0 10px; font: 600 11px/1 var(--font-mono); }
 .fc-player-veil { position: absolute; inset: 0; display: grid; place-items: center; gap: 8px; background: rgba(0, 0, 0, .4); color: var(--on-video); font: 400 13px/18px var(--font-sans); text-align: center; padding: 24px; }
 .fc-player-veil.error { background: rgba(0, 0, 0, .75); }
 .fc-play[disabled] { opacity: .4; cursor: not-allowed; }
@@ -431,6 +418,17 @@ a { color: inherit; }
 .fc-transcript { display: flex; flex-direction: column; gap: 12px; padding: 2px 4px; }
 .fc-transcript p { margin: 0; font: 400 14px/22px var(--font-sans); color: var(--text); }
 .fc-transcript .hint { font: 400 12px/16px var(--font-sans); color: var(--text-3); }
+.fc-transcript .sect { display: flex; flex-direction: column; gap: 12px; }
+.fc-transcript .sect + .sect { margin-top: 10px; }
+.fc-transcript .sect-h { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.fc-transcript .sect-h::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.fc-transcript .sect-h button { padding: 0; border: 0; background: none; font: 500 11px/16px var(--font-mono); letter-spacing: .04em; color: var(--text-3); cursor: pointer; user-select: none; }
+.fc-transcript .sect-h button:hover { color: var(--text); }
+.fc-transcript .para { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; margin-top: 6px; }
+.fc-transcript .para p { transition: color .2s; }
+.fc-transcript.following .para:not(.now) p { color: var(--text-2); }
+.fc-transcript .at { align-self: start; padding: 0; border: 0; background: none; font: 500 11px/22px var(--font-mono); color: var(--text-3); text-align: left; cursor: pointer; user-select: none; }
+.fc-transcript .at:hover, .fc-transcript .para.now .at { color: var(--text); }
 .fc-transcribe { align-items: flex-start; padding-top: 8px; }
 .fc-transcribe p { color: var(--text-2); }
 .fc-transcribe code { padding: 6px 8px; border-radius: 6px; background: var(--surface-2); font: 500 12px/1.3 var(--font-mono); color: var(--text); user-select: all; }
@@ -443,23 +441,6 @@ a { color: inherit; }
 .fc-transcript .on { background: var(--surface-3); box-shadow: 0 0 0 1px var(--surface-3); }
 .fc-transcript [data-i].sel { background: rgba(212, 255, 58, .18); box-shadow: none; }
 .fc-transcript [data-i].sel.on { background: rgba(212, 255, 58, .32); box-shadow: 0 0 0 1px rgba(212, 255, 58, .32); }
-.fc-notes { display: flex; flex-direction: column; gap: 12px; padding: 2px 4px; min-width: 0; }
-.fc-notes-h { font: 500 12px/16px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
-.fc-notes-line { margin: 0; font: 500 14px/20px var(--font-sans); color: var(--text); }
-.fc-notes-body { display: flex; flex-direction: column; gap: 10px; font: 400 14px/22px var(--font-sans); color: var(--text-2); overflow-wrap: anywhere; }
-.fc-notes-body p, .fc-notes-body ul, .fc-notes-body ol { margin: 0; }
-.fc-notes-body ul, .fc-notes-body ol { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
-.fc-notes-body h4 { margin: 6px 0 0; font: 600 14px/20px var(--font-sans); color: var(--text); }
-.fc-notes-body strong { color: var(--text); font-weight: 600; }
-.fc-notes-body a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
-.fc-notes-body code { padding: 1px 5px; border-radius: 5px; background: var(--surface-2); font: 500 12.5px/1.4 var(--font-mono); color: var(--text); }
-.fc-notes-body pre { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); overflow-x: auto; }
-.fc-notes-body pre code { padding: 0; background: none; white-space: pre; user-select: all; }
-.fc-source { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); }
-.fc-source > .fc-i { flex: none; color: var(--text-2); }
-.fc-source .body { flex: 1; min-width: 0; }
-.fc-source .name { font: 500 13px/18px var(--font-mono); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fc-source .meta { font: 400 12px/16px var(--font-sans); color: var(--text-3); }
 .fc-side-h .fc-tabs { align-self: stretch; align-items: flex-end; gap: 18px; border-bottom: 0; }
 .fc-side-h .fc-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 0 0 14px; font-size: 13px; }
 .fc-zoom-bar { position: relative; height: 6px; margin-top: 6px; border-radius: var(--radius-full); background: var(--surface-2); cursor: pointer; touch-action: none; }
@@ -480,6 +461,23 @@ a { color: inherit; }
 .fc-mark-span { position: absolute; top: 8px; height: 3px; border-radius: 2px; pointer-events: none; }
 .fc-mark-span.draft { background: var(--accent); }
 .fc-mark-span.sent { background: var(--surface-3); }
+.fc-mark-span.prev { height: 0; border-top: 2px dashed var(--text-3); border-radius: 0; }
+.fc-mark.prev { background: var(--bg); color: var(--text-2); box-shadow: inset 0 0 0 1.5px var(--text-3); z-index: 1; }
+.fc-mark.prev:hover { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text-2); }
+.fc-mark.prev.is-selected { box-shadow: inset 0 0 0 1.5px var(--text-2), 0 0 0 2px var(--bg), 0 0 0 3.5px var(--text); }
+.fc-pin.prev { background: rgba(0, 0, 0, .45); color: var(--on-video); border-style: dashed; border-color: rgba(255, 255, 255, .8); }
+.fc-note.prev .n { background: transparent; color: var(--on-video); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .7); }
+.fc-prev { margin-top: 18px; }
+.fc-prev-h { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; color: var(--text-2); font: 500 12px/16px var(--font-sans); }
+.fc-prev-h::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.fc-prev ol { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.fc-prev button { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 2px; width: 100%; padding: 8px; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-2); text-align: left; font: 400 13px/19px var(--font-sans); cursor: pointer; }
+.fc-prev button:hover { background: var(--surface-2); }
+.fc-prev button.is-active { background: var(--surface-2); color: var(--text); }
+.fc-prev .fc-mark { position: static; transform: none; }
+.fc-prev .when { color: var(--text-3); font: 500 11px/19px var(--font-mono); }
+.fc-prev .body { grid-column: 2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.fc-prev .reply { grid-column: 2; color: var(--text-3); font-size: 12px; line-height: 17px; }
 
 /* Comments */
 .fc-item .body { overflow-wrap: anywhere; }
@@ -563,15 +561,19 @@ a { color: inherit; }
 .fc-pb-label, .fc-pick-sub, .fc-pick-field .lbl { font: 500 11px/16px var(--font-mono); letter-spacing: .08em; }
 .fc-menu.fc-menu-pop { width: max-content; min-width: 248px; max-width: min(320px, calc(100vw - 24px)); }
 
-/* Phones: the handoff card wraps under its icon. */
+/* Phones: the share page's transport row and the handoff card fit next to the comments rail. */
 @media (max-width: 560px) {
+  .fc-share-stage .fc-controls { gap: 4px; }
+  .fc-share-stage .fc-play { width: 36px; height: 36px; }
+  .fc-share-stage .fc-readout { font-size: 12px; }
+  .fc-share-stage .fc-controls .fc-btn.icon.sm { width: 28px; height: 28px; }
   .fc-handoff .hd { flex-wrap: wrap; }
   .fc-handoff .hd > .fc-grow { flex-basis: calc(100% - 44px); }
   .fc-handoff .hd > .fc-btn { margin-left: 44px; }
 }
 @media (max-width: 460px) {
-  .fc-stage .fc-dock .send { flex-wrap: wrap; justify-content: flex-end; row-gap: 8px; }
-  .fc-stage .fc-dock .send :is(.fc-agent, .fc-share-as) { flex-basis: 100%; }
+  .fc-stage .fc-dock .send, .fc-share-stage .fc-dock .send { flex-wrap: wrap; justify-content: flex-end; row-gap: 8px; }
+  .fc-stage .fc-dock .send .fc-agent, .fc-share-stage .fc-dock .send .fc-agent { flex-basis: 100%; }
 }
 /* The review page's transport row follows its own width: the comments rail, the sidebar and a tall video all narrow it. */
 .fc-transport { container-type: inline-size; }

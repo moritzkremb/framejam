@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paragraphStarts, parseTranscript, wordsBetween } from "../src/core/transcript.ts";
+import { paragraphStarts, parseTranscript, sectionStarts, wordsBetween } from "../src/core/transcript.ts";
 
 const texts = (content: string, name?: string) => parseTranscript(content, name).words.map((w) => w.text);
 
@@ -52,6 +52,24 @@ describe("paragraphs and ranges", () => {
   it("starts a paragraph after a sentence and a pause", () => {
     expect(paragraphStarts([w("One.", 0), w("Two.", 0.4), w("Three", 2), w("four", 2.4)])).toEqual([0, 2]);
     expect(paragraphStarts([w("one", 0), w("two", 0.4), w("three", 2.5)])).toEqual([0, 2]);
+  });
+
+  it("keeps paragraphs to a few sentences when the timings have no pauses, as whisper.cpp's don't", () => {
+    // Sentences of five words, back to back: a new paragraph every three sentences.
+    const words = Array.from({ length: 60 }, (_, i) => ({ text: i % 5 === 4 ? "end." : "word", start: i * 0.3, end: (i + 1) * 0.3 }));
+    expect(paragraphStarts(words)).toEqual([0, 15, 30, 45]);
+    // One long run-on sentence breaks at a comma once it gets long.
+    const runOn = Array.from({ length: 80 }, (_, i) => ({ text: i === 79 ? "end." : i % 10 === 9 ? "and," : "word", start: i * 0.3, end: (i + 1) * 0.3 }));
+    expect(paragraphStarts(runOn)).toEqual([0, 60]);
+  });
+
+  it("groups paragraphs into sections at long pauses, and splits sections that run long", () => {
+    const words = [w("Intro.", 0), w("More.", 2), w("After", 6), w("music.", 6.4), w("Next.", 8)];
+    expect(sectionStarts(words, [0, 1, 2, 4])).toEqual([0, 2]);
+    // A paragraph every 20 seconds with no long pause: a new section once 75 seconds have passed.
+    const steady = Array.from({ length: 10 }, (_, i) => w("Line.", i * 20, i * 20 + 19));
+    expect(sectionStarts(steady, steady.map((_, i) => i))).toEqual([0, 4, 8]);
+    expect(sectionStarts([], [])).toEqual([]);
   });
 
   it("quotes the words that overlap a span", () => {

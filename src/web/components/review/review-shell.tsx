@@ -1,21 +1,18 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Clock, Columns2, Copy, Download, Keyboard, Loader2, MessageSquare, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Clock, Copy, Download, History, Keyboard, Loader2, MessageSquare, X } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { BackHeader } from "@/components/header";
-import { UploadState } from "@/components/review/upload-state";
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@/components/menu";
-import { CommentList, type CommentFooter } from "@/components/review/comment-list";
+import { CommentList, whenLabel } from "@/components/review/comment-list";
 import { Handoff } from "@/components/review/dock";
-import { Logo } from "@/components/review/logo";
-import type { ReviewRole } from "@/components/review/numbering";
-import { ShareStatus } from "@/components/review/share-status";
 import type { ReviewState } from "@/components/review/use-review";
-import { copyText, relativeTime, thumbUrl, type Review, type ReviewComment, type ReviewVersion } from "@/lib/api";
+import { copyText, relativeTime, type Review, type ReviewComment, type ReviewVersion } from "@/lib/api";
 import type { ReviewDataSource } from "@/lib/data-source";
+import { useFullscreenContainer } from "@/lib/fullscreen";
 import { cn, MOD_KEY } from "@/lib/utils";
 
-/** Below this width the comments sit under the video and the page scrolls; in full screen the sidebar slides over it. */
+/** Below this width the sidebar slides over the stage instead of taking a column. */
 export const OVERLAY_BELOW = 720;
 
 function readCollapsed() {
@@ -26,21 +23,17 @@ function readCollapsed() {
   }
 }
 
-/**
- * Open/closed state of the comments sidebar: remembered as a column, transient as an overlay. On a narrow page the
- * comments are `stacked` under the video instead and always shown. In full screen the sidebar has its own open state:
- * it starts open and isn't saved.
- */
+/** Open/closed state of the comments sidebar: remembered as a column, transient as an overlay. */
+/** In full screen the sidebar has its own open state: it starts open and isn't saved. */
 export function useSidebar(width: number, fullscreen = false) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [overlayOpen, setOverlayOpen] = useState(false);
   const [fullscreenOpen, setFullscreenOpen] = useState(true);
-  const narrow = width > 0 && width < OVERLAY_BELOW;
-  const stacked = narrow && !fullscreen;
-  const overlay = narrow && fullscreen;
-  const open = stacked || (fullscreen ? fullscreenOpen : !collapsed);
+  const overlay = width > 0 && width < OVERLAY_BELOW;
+  const open = fullscreen ? fullscreenOpen : overlay ? overlayOpen : !collapsed;
   const setOpen = (next: boolean) => {
-    if (stacked) return;
     if (fullscreen) return setFullscreenOpen(next);
+    if (overlay) return setOverlayOpen(next);
     setCollapsed(!next);
     try {
       localStorage.setItem("framejam:sidebar", next ? "open" : "collapsed");
@@ -57,45 +50,45 @@ export function useSidebar(width: number, fullscreen = false) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-  return { overlay, stacked, open, setOpen, openForFullscreen: () => setFullscreenOpen(true) };
-}
-
-/** Whether the stage has the comments rail beside it instead of the sidebar. */
-export const railed = (side: SidebarState) => !side.stacked && (!side.open || side.overlay);
-
-/** Brings the comments into view: opens the sidebar, or scrolls down to them when they're under the video. */
-export function showComments(side: SidebarState) {
-  if (side.stacked) document.querySelector(".fc-side")?.scrollIntoView({ block: "start", behavior: "smooth" });
-  else side.setOpen(true);
+  return { overlay, open, setOpen, openForFullscreen: () => setFullscreenOpen(true) };
 }
 
 export type SidebarState = ReturnType<typeof useSidebar>;
-export type SidebarTab = "comments" | "transcript" | "notes";
+export type SidebarTab = "comments" | "transcript";
 
 /** A label and the keys that trigger it, shown one key per chip. */
 export type Shortcut = [label: string, keys: string[]];
 
-/** Keyboard button that lists every shortcut; `?` opens it too. */
-function ShortcutsButton({ shortcuts }: { shortcuts: Shortcut[] }) {
-  const [open, setOpen] = useState(false);
+/**
+ * Keyboard button that lists every shortcut; `?` opens it too. Mount one at a time, or `?` opens each. Pass `open`
+ * and `onOpenChange` to keep the list open when another copy of the button takes over (leaving full screen).
+ */
+export function ShortcutsButton({ shortcuts, open: openProp, onOpenChange }: { shortcuts: Shortcut[]; open?: boolean; onOpenChange?(open: boolean): void }) {
+  const container = useFullscreenContainer();
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openProp ?? ownOpen;
+  const setOpen = (next: boolean) => {
+    setOwnOpen(next);
+    onOpenChange?.(next);
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey || target?.closest?.("input, textarea, [contenteditable=true]")) return;
       e.preventDefault();
-      setOpen((o) => !o);
+      setOpen(!open);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  });
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <button type="button" className="fc-btn ghost icon sm fc-shortcuts-btn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+        <button type="button" className="fc-btn ghost icon sm" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
           <Keyboard className="fc-i sm" />
         </button>
       </Popover.Trigger>
-      <Popover.Portal>
+      <Popover.Portal container={container}>
         <Popover.Content className="fc-menu fc-shortcuts" align="end" sideOffset={6}>
           <div className="t">Keyboard shortcuts</div>
           <dl>
@@ -207,123 +200,93 @@ export function DownloadButton({ data, review, version }: { data: ReviewDataSour
   );
 }
 
-/**
- * The review header. The creator gets the back arrow, the share chip and the version menu with Compare, Copy and
- * Download; a guest gets the logo, the same version menu (versions only) and `actions` (Approve).
- */
+/** Whether the comments left on the version before show on this one. */
+export type PreviousToggle = { version: number; shown: boolean; onToggle(): void };
+
 export function ReviewHeader({
   r,
-  role = "local",
   subline,
   shortcuts,
   onPickVersion,
-  onCompare,
-  actions,
+  previous,
+  fullscreen,
+  shortcutsOpen,
+  onShortcutsOpen,
 }: {
   r: ReviewState;
-  role?: ReviewRole;
   subline: string;
   shortcuts: Shortcut[];
   onPickVersion(n: number): void;
-  onCompare?: () => void;
-  actions?: ReactNode;
+  previous?: PreviousToggle;
+  /** Full screen shows its own shortcuts button and version menu, so these step aside. */
+  fullscreen?: boolean;
+  shortcutsOpen?: boolean;
+  onShortcutsOpen?(open: boolean): void;
 }) {
-  const { review, version, latest } = r;
-  if (!review || !version || !latest) return null;
-  const guest = role === "guest";
-  const versions = review.versions.map((v) => (
-    <MenuItem key={v.number} checked={v.number === version.number} hint={v.number === latest.number ? "latest" : relativeTime(v.createdAt)} onSelect={() => onPickVersion(v.number)}>
-      v{v.number}
-      {v.note ? ` · ${v.note}` : ""}
-    </MenuItem>
-  ));
-  const trigger = (
-    <button type="button" className="fc-btn sm" aria-label={guest ? "Versions" : "Versions and more"} data-testid="version-menu">
-      v{version.number} <ChevronDown className="fc-i xs" />
-    </button>
-  );
-  if (guest) {
-    return (
-      <header className="fc-header fc-share-h">
-        <Logo />
-        <div className="titles">
-          <span className="t" title={review.title}>
-            {review.title}
-          </span>
-          <span className="s">{subline}</span>
-        </div>
-        {shortcuts.length > 0 && <ShortcutsButton shortcuts={shortcuts} />}
-        {review.versions.length > 1 && (
-          <Menu label="Versions" trigger={trigger}>
-            <MenuLabel>Version</MenuLabel>
-            {versions}
-          </Menu>
-        )}
-        {actions}
-      </header>
-    );
-  }
+  const { review } = r;
+  if (!review) return null;
   return (
-    <>
     <BackHeader to="/" title={review.title} sub={subline}>
-      <ShareStatus data={r.data} reviewId={review.id} latestVersion={latest.number} />
-      {shortcuts.length > 0 && <ShortcutsButton shortcuts={shortcuts} />}
-      <Menu label="Versions and more" trigger={trigger}>
-        <MenuLabel>Version</MenuLabel>
-        {versions}
-        <MenuSeparator />
-        {onCompare && (
-          <MenuItem icon={<Columns2 className="fc-i sm" />} onSelect={onCompare}>
-            Compare versions
-          </MenuItem>
-        )}
-        <MenuItem
-          icon={<Copy className="fc-i sm" />}
-          onSelect={async () => {
-            try {
-              await copyText(await r.data.prompt(review.id, version.number));
-              toast.success("Comments copied as text", { description: "Paste them into any agent chat." });
-            } catch (e) {
-              toast.error((e as Error).message);
-            }
-          }}
-        >
-          Copy comments as text
-        </MenuItem>
-        {version.videoPath && (
-          <MenuItem icon={<Download className="fc-i sm" />} onSelect={() => void downloadVideo(r.data, review, version)}>
-            Download video
-          </MenuItem>
-        )}
-      </Menu>
+      {!fullscreen && <ShortcutsButton shortcuts={shortcuts} open={shortcutsOpen} onOpenChange={onShortcutsOpen} />}
+      {!fullscreen && <VersionMenu r={r} onPickVersion={onPickVersion} previous={previous} />}
     </BackHeader>
-    <UploadState version={version} />
-    </>
   );
 }
 
-/** A cloud project's newest version while its video is still on the way up: header, upload progress and the poster. */
-export function UploadWait({ r, poster, onCompare }: { r: ReviewState; poster?: string; onCompare?: () => void }) {
-  const version = r.version!;
+export function VersionMenu({ r, onPickVersion, previous }: { r: ReviewState; onPickVersion(n: number): void; previous?: PreviousToggle }) {
+  const { review, version, latest } = r;
+  if (!review || !version || !latest) return null;
   return (
-    <>
-      <ReviewHeader
-        r={r}
-        subline={`Version ${version.number} · uploading`}
-        shortcuts={[]}
-        onPickVersion={(n) => r.setActiveVersion(n)}
-        onCompare={onCompare}
-      />
-      <div className="fc-upload-wait" data-testid="upload-wait">
-        {poster ? <img src={poster} alt="" /> : <div className="fc-skel" style={{ aspectRatio: "16 / 9", borderRadius: 14 }} />}
-        <p>The video plays here as soon as it's uploaded. Comments open then.</p>
-      </div>
-    </>
+    <Menu
+      label="Versions and more"
+      trigger={
+        <button type="button" className="fc-btn sm" aria-label="Versions and more" data-testid="version-menu">
+          v{version.number} <ChevronDown className="fc-i xs" />
+        </button>
+      }
+    >
+      <MenuLabel>Version</MenuLabel>
+      {review.versions.map((v) => (
+        <MenuItem
+          key={v.number}
+          checked={v.number === version.number}
+          hint={v.number === latest.number ? "latest" : relativeTime(v.createdAt)}
+          onSelect={() => onPickVersion(v.number)}
+        >
+          v{v.number}
+          {v.note ? ` · ${v.note}` : ""}
+        </MenuItem>
+      ))}
+      <MenuSeparator />
+      {previous && (
+        <MenuItem icon={<History className="fc-i sm" />} checked={previous.shown} onSelect={previous.onToggle}>
+          Show comments from v{previous.version}
+        </MenuItem>
+      )}
+      <MenuItem
+        icon={<Copy className="fc-i sm" />}
+        onSelect={async () => {
+          try {
+            await copyText(await r.data.prompt(review.id, version.number));
+            toast.success("Comments copied as text", { description: "Paste them into any agent chat." });
+          } catch (e) {
+            toast.error((e as Error).message);
+          }
+        }}
+      >
+        Copy comments as text
+      </MenuItem>
+      {version.videoPath && (
+        <MenuItem icon={<Download className="fc-i sm" />} onSelect={() => void downloadVideo(r.data, review, version)}>
+          Download video
+        </MenuItem>
+      )}
+    </Menu>
   );
 }
 
 /** Under the stage: the comment box while the round is open, the handoff once finished, or a bar on old versions. */
-export function ReviewBottom({ r, role = "local", comments, dock, onLatest }: { r: ReviewState; role?: ReviewRole; comments: ReviewComment[]; dock: ReactNode; onLatest(): void }) {
+export function ReviewBottom({ r, comments, dock, onLatest }: { r: ReviewState; comments: ReviewComment[]; dock: ReactNode; onLatest(): void }) {
   const { review, version, isLatest, isOpen } = r;
   if (!review || !version) return null;
   if (!isLatest) {
@@ -332,11 +295,7 @@ export function ReviewBottom({ r, role = "local", comments, dock, onLatest }: { 
         <Clock className="fc-i sm" />
         <span className="fc-grow">
           You're looking at <b>version {version.number}</b>.{" "}
-          {role === "guest"
-            ? "New comments go on the latest version."
-            : version.sentAt
-              ? `Its comments made version ${version.number + 1}.`
-              : "Its review was never finished."}
+          {version.sentAt ? `Its comments made version ${version.number + 1}.` : "Its review was never finished."}
         </span>
         <button type="button" className="fc-btn primary sm" onClick={onLatest}>
           Go to latest
@@ -360,15 +319,6 @@ export function ReviewBottom({ r, role = "local", comments, dock, onLatest }: { 
   );
 }
 
-/** How a guest's comments differ in the list: only their own drafts can change, and a failed voice upload says why. */
-export interface CommentRules {
-  editable(c: ReviewComment): boolean;
-  onSave(c: ReviewComment, text: string): Promise<void>;
-  onDelete(c: ReviewComment): Promise<void>;
-  frameUrl(file: string): string;
-  footer?: CommentFooter;
-}
-
 export function ReviewSidebar({
   r,
   side,
@@ -378,59 +328,56 @@ export function ReviewSidebar({
   label,
   footer,
   transcript,
-  notes,
   tab = "comments",
   onTab,
   onSelect,
-  onPoint,
-  rules,
-  before,
+  previous,
+  actions,
+  heading,
 }: {
   r: ReviewState;
   side: SidebarState;
-  /** In the order they're numbered (`numberComments`). */
   comments: ReviewComment[];
   selectedId: string | null;
   emptyState: ReactNode;
   label?(c: ReviewComment): string;
+  /** Beside the heading, or beside the hide button without one (the shortcuts and version menu, in full screen). */
+  actions?: ReactNode;
+  /** Above the tabs: the project title, in full screen. */
+  heading?: { title: string; sub: string };
   /** Pinned under the comment list (the comment box, in full screen). */
   footer?: ReactNode;
-  /** Replaces the creator's rules (everything editable while the round is open). */
-  rules?: CommentRules;
-  /** Above the comments (who approved, on a shared link). */
-  before?: ReactNode;
   /** With a transcript the sidebar has two tabs: comments and the transcript. */
   transcript?: ReactNode;
-  /** The Notes tab: handoff notes and source files, for a version that has them. */
-  notes?: ReactNode;
   tab?: SidebarTab;
   onTab?(tab: SidebarTab): void;
   onSelect(c: ReviewComment): void;
-  /** A pointing phrase in a spoken comment was clicked. */
-  onPoint?(c: ReviewComment, point: number): void;
+  /** The comments made on the version before this one, listed under this version's own. */
+  previous?: { version: number; comments: ReviewComment[] };
 }) {
   if (!side.open) return null;
   const count = comments.length > 0 && <span className={cn("fc-count", r.isOpen ? "draft" : "sent")}>{comments.length}</span>;
   const showTranscript = Boolean(transcript) && tab === "transcript";
-  const showNotes = Boolean(notes) && tab === "notes";
   return (
-    <aside className={cn("fc-side", side.overlay && "overlay", side.stacked && "stacked")} aria-label={showTranscript ? "Transcript" : showNotes ? "Notes" : "Comments"}>
+    <aside className={cn("fc-side", side.overlay && "overlay")} aria-label={showTranscript ? "Transcript" : "Comments"}>
+      {heading && (
+        <div className="fc-side-title">
+          <div className="fc-grow">
+            <div className="t fc-truncate">{heading.title}</div>
+            <div className="s fc-truncate">{heading.sub}</div>
+          </div>
+          {actions}
+        </div>
+      )}
       <div className="fc-side-h">
-        {transcript || notes ? (
+        {transcript ? (
           <div className="fc-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={!showTranscript && !showNotes} onClick={() => onTab?.("comments")}>
+            <button type="button" role="tab" aria-selected={!showTranscript} onClick={() => onTab?.("comments")}>
               Comments {count}
             </button>
-            {transcript && (
-              <button type="button" role="tab" aria-selected={showTranscript} onClick={() => onTab?.("transcript")}>
-                Transcript
-              </button>
-            )}
-            {notes && (
-              <button type="button" role="tab" aria-selected={showNotes} onClick={() => onTab?.("notes")} data-testid="notes-tab">
-                Notes
-              </button>
-            )}
+            <button type="button" role="tab" aria-selected={showTranscript} onClick={() => onTab?.("transcript")}>
+              Transcript
+            </button>
           </div>
         ) : (
           <>
@@ -439,41 +386,34 @@ export function ReviewSidebar({
           </>
         )}
         <span className="fc-grow" />
-        {!side.stacked && (
-          <button type="button" className="fc-btn ghost icon sm round" aria-label="Hide comments" title={`Hide comments (${MOD_KEY}B)`} onClick={() => side.setOpen(false)}>
-            {side.overlay ? <X className="fc-i sm" /> : <ChevronRight className="fc-i sm" />}
-          </button>
-        )}
+        {!heading && actions}
+        <button type="button" className="fc-btn ghost icon sm round" aria-label="Hide comments" title={`Hide comments (${MOD_KEY}B)`} onClick={() => side.setOpen(false)}>
+          {side.overlay ? <X className="fc-i sm" /> : <ChevronRight className="fc-i sm" />}
+        </button>
       </div>
       <div className="fc-side-body">
         {showTranscript ? (
           transcript
-        ) : showNotes ? (
-          notes
+        ) : comments.length ? (
+          <CommentList
+            comments={comments}
+            editable={r.isOpen}
+            selectedId={selectedId}
+            label={label}
+            imageUrl={(file) => r.data.imageUrl(r.review!.id, file)}
+            onSelect={onSelect}
+            onSave={r.saveComment}
+            onDelete={r.deleteComment}
+          />
+        ) : r.isOpen ? (
+          emptyState
         ) : (
-          <>
-            {before}
-            {comments.length ? (
-              <CommentList
-                comments={comments}
-                editable={rules?.editable ?? r.isOpen}
-                selectedId={selectedId}
-                label={label}
-                onSelect={onSelect}
-                frameUrl={rules?.frameUrl ?? ((file) => thumbUrl(r.review?.id ?? "", file))}
-                onPoint={onPoint}
-                onSave={rules?.onSave ?? r.saveComment}
-                onDelete={rules?.onDelete ?? r.deleteComment}
-                footer={rules?.footer}
-              />
-            ) : r.isOpen ? (
-              emptyState
-            ) : (
-              <p className="fc-caption" style={{ padding: "4px 2px" }}>
-                No comments on this version.
-              </p>
-            )}
-          </>
+          <p className="fc-caption" style={{ padding: "4px 2px" }}>
+            No comments on this version.
+          </p>
+        )}
+        {!showTranscript && previous && previous.comments.length > 0 && (
+          <PreviousComments version={previous.version} comments={previous.comments} selectedId={selectedId} onSelect={onSelect} />
         )}
       </div>
       {footer && <div className="fc-side-foot">{footer}</div>}
@@ -481,9 +421,40 @@ export function ReviewSidebar({
   );
 }
 
-export function CommentsRail({ side, count, open }: { side: SidebarState; count: number; open: boolean }) {
+function PreviousComments({
+  version,
+  comments,
+  selectedId,
+  onSelect,
+}: {
+  version: number;
+  comments: ReviewComment[];
+  selectedId: string | null;
+  onSelect(c: ReviewComment): void;
+}) {
+  return (
+    <section className="fc-prev" aria-label={`Your comments on v${version}`}>
+      <div className="fc-prev-h">Your comments on v{version}</div>
+      <ol>
+        {comments.map((c, i) => (
+          <li key={c.id}>
+            <button type="button" className={cn(selectedId === c.id && "is-active")} onClick={() => onSelect(c)}>
+              <span className="fc-mark prev">{i + 1}</span>
+              <span className="when">{whenLabel(c)}</span>
+              <span className="body">{c.text}</span>
+              {c.resolution?.note && <span className="reply">Agent: {c.resolution.note}</span>}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function CommentsRail({ side, count, open, top }: { side: SidebarState; count: number; open: boolean; top?: ReactNode }) {
   return (
     <div className="fc-rail">
+      {top}
       <button type="button" className="fc-railbtn" aria-label="Show comments" title={`Show comments (${MOD_KEY}B)`} onClick={() => side.setOpen(true)}>
         <ChevronLeft className="fc-i sm" />
       </button>

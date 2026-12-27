@@ -207,23 +207,58 @@ function normalize(words: TranscriptWord[]): TranscriptWord[] {
 
 const SENTENCE_END = /[.!?…]["'”’)\]]*$/;
 
+const CLAUSE_END = /[,;:—–-]["'”’)\]]*$/;
+
 /**
- * Index of the first word of each paragraph. A paragraph ends at a sentence followed by a pause, or once it grows
- * long; transcripts without punctuation break on longer pauses.
+ * Index of the first word of each paragraph, aiming for two or three sentences each. A paragraph ends at a sentence
+ * followed by a pause, after three sentences, or once it grows long. whisper.cpp stretches word timings over the
+ * pauses, so pauses alone can't be relied on. Transcripts without punctuation break on pauses and length.
  */
 export function paragraphStarts(words: TranscriptWord[]): number[] {
   if (!words.length) return [];
   const punctuated = words.some((w) => SENTENCE_END.test(w.text));
   const starts = [0];
   let since = 0;
+  let sentences = 0;
   for (let i = 1; i < words.length; i++) {
     since++;
     const gap = words[i].start - words[i - 1].end;
-    const ended = SENTENCE_END.test(words[i - 1].text);
-    const brk = punctuated ? ended && (gap >= 0.8 || since >= 45) : gap >= 1.2 || (since >= 60 && gap >= 0.3);
+    const prev = words[i - 1].text;
+    const ended = SENTENCE_END.test(prev);
+    if (ended) sentences++;
+    const brk = punctuated
+      ? ended
+        ? gap >= 1.2 || (gap >= 0.6 && since >= 6) || since >= 28 || (sentences >= 3 && since >= 12)
+        : since >= 55 && CLAUSE_END.test(prev)
+      : gap >= 1.2 || (gap >= 0.8 && since >= 6) || (gap >= 0.3 && since >= 25) || since >= 45;
     if (brk) {
       starts.push(i);
       since = 0;
+      sentences = 0;
+    }
+  }
+  return starts;
+}
+
+/** A pause this long (music, a cut, a new scene) starts a new section. */
+const SECTION_PAUSE = 2.5;
+/** Without such a pause, a section ends at the first paragraph break after this many seconds. */
+const SECTION_MAX = 75;
+
+/**
+ * Groups paragraphs (word indexes from `paragraphStarts`) into sections: the index into `paragraphs` where each
+ * section starts. A section starts after a long pause, or once the current one has run long.
+ */
+export function sectionStarts(words: TranscriptWord[], paragraphs: number[]): number[] {
+  if (!paragraphs.length) return [];
+  const starts = [0];
+  let since = words[paragraphs[0]].start;
+  for (let p = 1; p < paragraphs.length; p++) {
+    const i = paragraphs[p];
+    const gap = words[i].start - words[i - 1].end;
+    if (gap >= SECTION_PAUSE || words[i].start - since >= SECTION_MAX) {
+      starts.push(p);
+      since = words[i].start;
     }
   }
   return starts;

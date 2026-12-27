@@ -34,9 +34,9 @@ PAD = 22
 INNER = (CARD[0] + PAD, CARD[1] + PAD, CARD[2] - 2 * PAD, CARD[3] - 2 * PAD)
 DEFAULT_THEME = {
     "font": "Inter",
-    "fontFile": "assets/fonts/inter.woff2",
+    "fontFile": "fonts/inter.woff2",
     "monoFont": "Geist Mono",
-    "monoFontFile": "assets/fonts/geist-mono-latin-wght-normal.woff2",
+    "monoFontFile": "fonts/geist-mono-latin-wght-normal.woff2",
     "ink": "#1D1D1F",
     "paper": "#FFFFFF",
     "mark": "rgba(255,196,40,0.55)",
@@ -406,7 +406,7 @@ box-shadow:inset 0 0 0 1.5px {T["glassEdge"]},0 40px 80px -30px rgba(0,0,0,.45);
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width={W}, height={H}">
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script src="gsap.min.js"></script>
 <style>{css}</style>
 </head>
 <body>

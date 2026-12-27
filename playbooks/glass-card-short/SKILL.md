@@ -46,12 +46,14 @@ come from a measured reference: `references/reference-breakdown.md`.
 - A request to make the video already allows local renders and capturing public pages; don't ask again.
 
 Requirements: Python 3, ffmpeg, Node 22 (for `npx hyperframes`).
+GSAP and the fonts ship with the template. If `npx hyperframes render` can't download its browser (a sandbox with
+limited network), set `HYPERFRAMES_BROWSER_PATH` to an installed Chrome.
 
 ## Setup
 
 ```bash
 npx -y hyperframes init my-explainer --example blank --resolution portrait --non-interactive
-cp -R <playbook>/template/. my-explainer/       # build.py, edit.example.json, assets/fonts
+cp -R <playbook>/template/. my-explainer/       # build.py, edit.example.json, fonts, gsap.min.js
 cp -R <playbook>/scripts my-explainer/scripts
 mkdir -p my-explainer/{source,transcripts,working,renders,assets/vis,assets/logos}
 ```
@@ -154,7 +156,8 @@ and regenerate the captions.
 
 - `template/build.py`: `edit.json` + `captions.json` to `index.html` (speaker, glass card runs, blur runs, every kind, captions).
 - `template/edit.example.json`: a 53 s plan that uses every card kind and two blur kinds.
-- `template/assets/fonts/`: Inter and Geist Mono (SIL Open Font License, texts included).
+- `template/fonts/`: Inter and Geist Mono (SIL Open Font License, texts included).
+- `template/gsap.min.js`: GSAP 3.14.2 (GSAP standard license), loaded locally so renders need no network.
 - `scripts/check_plan.py`: the plan checks; exits 1 on any failure.
 - `scripts/prepare_edit.py`: the cut (silence pass, removals, frame-accurate render, retimed transcripts).
 - `scripts/make_captions.py`: edited-time words to one-word captions (`captions.json`, `.srt`).

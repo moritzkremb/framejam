@@ -1,7 +1,9 @@
 import { StrictMode } from "react";
+import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Toaster } from "sonner";
+import { useFullscreenContainer } from "@/lib/fullscreen";
 import { NotFoundPage } from "@/pages/not-found-page";
 import { PickPage } from "@/pages/pick-page";
 import { PlaybookDetailPage } from "@/pages/playbook-detail-page";
@@ -17,6 +19,24 @@ import "./index.css";
 function PresetRedirect() {
   const { id } = useParams();
   return <Navigate to={id ? `/styles/${id}` : "/styles"} replace />;
+}
+
+/**
+ * Toasts follow the full-screen element; anything outside it isn't drawn while it's full screen. The wrapper keeps
+ * Sonner's section out of that element's grid, where it would take a cell and push the sidebar onto a new row.
+ */
+function AppToaster() {
+  const container = useFullscreenContainer();
+  return createPortal(
+    <div className="fc-toaster">
+      <Toaster
+        position="top-center"
+        offset={64}
+        toastOptions={{ unstyled: true, classNames: { toast: "fc-toast", title: "t", description: "d", actionButton: "fc-btn sm", icon: "ic" } }}
+      />
+    </div>,
+    container ?? document.body,
+  );
 }
 
 /** The old landing page: /home#setup now lives at /setup, everything else at the dashboard. */
@@ -45,10 +65,6 @@ createRoot(document.getElementById("root")!).render(
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
-    <Toaster
-      position="top-center"
-      offset={64}
-      toastOptions={{ unstyled: true, classNames: { toast: "fc-toast", title: "t", description: "d", actionButton: "fc-btn sm", icon: "ic" } }}
-    />
+    <AppToaster />
   </StrictMode>,
 );

@@ -68,6 +68,7 @@ function fakeSource(initial: Review) {
     downloadVideo: async () => ({ cancelled: true }),
     videoUrl: (id, v) => `fake://${id}/v${v}.mp4`,
     panelUrl: (id, v, n) => `fake://${id}/v${v}/panel-${n}.png`,
+    imageUrl: (id, file) => `fake://${id}/images/${file}`,
   };
   return {
     source,
@@ -95,19 +96,20 @@ afterEach(() => {
   root = null;
   host.remove();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(document, "fullscreenElement");
 });
 
 async function flush() {
   for (let i = 0; i < 5; i++) await act(async () => {});
 }
 
-async function renderReview(id: string, data: ReviewDataSource, role?: "owner") {
+async function renderReview(id: string, data: ReviewDataSource) {
   root = createRoot(host);
   act(() => {
     root!.render(
       <MemoryRouter initialEntries={[`/review/${id}`]}>
         <Routes>
-          <Route path="/review/:id" element={<ReviewPage data={data} role={role} />} />
+          <Route path="/review/:id" element={<ReviewPage data={data} />} />
         </Routes>
       </MemoryRouter>,
     );
@@ -121,6 +123,148 @@ function typeInto(el: HTMLTextAreaElement, value: string) {
 }
 
 describe("review screens with a data source", () => {
+  it("keeps keyboard shortcuts inside full screen and follows an exit while open", async () => {
+    await renderReview("rev_video", fakeSource(videoReview()).source);
+    const fullscreen = host.querySelector<HTMLElement>(".fc-review")!;
+    let current: Element | null = fullscreen;
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => current });
+    act(() => document.dispatchEvent(new Event("fullscreenchange")));
+    act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true })));
+    await flush();
+    expect(fullscreen.querySelector(".fc-shortcuts")).not.toBeNull();
+    act(() => {
+      current = null;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    });
+    await flush();
+    expect(document.querySelector(".fc-shortcuts")).not.toBeNull();
+    expect(fullscreen.querySelector(".fc-shortcuts")).toBeNull();
+  });
+
+  it("fills the window where the page can't go full screen, and Esc leaves", async () => {
+    await renderReview("rev_video", fakeSource(videoReview()).source);
+    const review = host.querySelector<HTMLElement>(".fc-review")!;
+    act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "f", bubbles: true })));
+    await flush();
+    expect(review.classList.contains("full-window")).toBe(true);
+    expect(host.querySelector('[aria-label="Exit full screen"]')).not.toBeNull();
+    act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    await flush();
+    expect(review.classList.contains("full-window")).toBe(false);
+  });
+
+  it("shows the previous version's comments as markers and a list to jump to", async () => {
+    const review = videoReview();
+    review.versions.push({ number: 2, videoPath: "/renders/teaser-2.mp4", createdAt: at });
+    review.comments = [
+      comment({ id: "c1", kind: "pin", time: 4, x: 0.5, y: 0.5, text: "Logo is too small", status: "sent", resolution: { version: 2, note: "Made it twice as big" } }),
+      comment({ id: "c2", kind: "general", time: 1, text: "Too slow", status: "sent" }),
+      comment({ id: "c3", version: 2, kind: "general", time: 6, text: "Better" }),
+    ];
+    await renderReview("rev_video", fakeSource(review).source);
+    const video = host.querySelector("video")!;
+    Object.defineProperty(video, "duration", { value: 10 });
+    act(() => video.dispatchEvent(new Event("loadedmetadata")));
+    await flush();
+
+    const marks = [...host.querySelectorAll<HTMLElement>(".fc-mark.prev[data-marker]")];
+    expect(marks.map((m) => m.textContent)).toEqual(["1", "2"]);
+    expect(marks[1].title).toMatch(/^v1 · .*: Logo is too small$/);
+    expect(host.querySelectorAll(".fc-mark:not(.prev)[data-marker]")).toHaveLength(1);
+
+    const list = host.querySelector<HTMLElement>('[aria-label="Your comments on v1"]')!;
+    expect(list.textContent).toContain("Agent: Made it twice as big");
+    expect(host.querySelector(".fc-pin.prev")).toBeNull();
+    await act(async () => list.querySelectorAll("button")[1].click());
+    await flush();
+    expect(video.currentTime).toBe(4);
+    expect(host.querySelector(".fc-pin.prev")?.textContent).toBe("2");
+
+    act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "]", bubbles: true })));
+    expect(video.currentTime).toBe(6);
+    act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "[", bubbles: true })));
+    act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: "[", bubbles: true })));
+    expect(video.currentTime).toBe(1);
+
+    const toggle = async () => {
+      act(() => host.querySelector('[data-testid="version-menu"]')!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })));
+      await flush();
+      const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) => i.textContent?.startsWith("Show comments from v1"))!;
+      await act(async () => item.click());
+      await flush();
+    };
+    await toggle();
+    expect(host.querySelector('[aria-label="Your comments on v1"]')).toBeNull();
+    expect(host.querySelectorAll(".fc-mark.prev[data-marker]")).toHaveLength(0);
+    expect(localStorage.getItem("framejam:previous-comments")).toBe("hidden");
+    await toggle();
+    expect(host.querySelector('[aria-label="Your comments on v1"]')).not.toBeNull();
+    expect(host.querySelectorAll(".fc-mark.prev[data-marker]")).toHaveLength(2);
+    localStorage.removeItem("framejam:previous-comments");
+  });
+
+  it("picks a playback speed from the menu, steps it with < and >, and toggles normal speed with S", async () => {
+    localStorage.removeItem("framejam:rate");
+    await renderReview("rev_video", fakeSource(videoReview()).source);
+    const video = host.querySelector("video")!;
+    act(() => video.dispatchEvent(new Event("loadedmetadata")));
+    await flush();
+    const button = () => host.querySelector<HTMLButtonElement>('[data-testid="speed-menu"]')!;
+    act(() => button().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })));
+    await flush();
+    const three = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) => i.textContent?.startsWith("3×"))!;
+    await act(async () => three.click());
+    await flush();
+    expect(video.playbackRate).toBe(3);
+    expect(button().textContent).toBe("3×");
+
+    const key = (k: string) => act(() => host.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })));
+    key(">");
+    expect(video.playbackRate).toBe(4);
+    key(">");
+    expect(video.playbackRate).toBe(4);
+    key("<");
+    key("<");
+    expect(video.playbackRate).toBe(2);
+    key("s");
+    expect(video.playbackRate).toBe(1);
+    key("s");
+    expect(video.playbackRate).toBe(2);
+    expect(localStorage.getItem("framejam:rate")).toBe("2");
+    localStorage.removeItem("framejam:rate");
+  });
+
+  it("switches versions inside full screen and portals to the page after exiting", async () => {
+    const review = videoReview();
+    review.versions.push({ number: 2, videoPath: "/renders/teaser-2.mp4", createdAt: at });
+    await renderReview("rev_video", fakeSource(review).source);
+    const fullscreen = host.querySelector<HTMLElement>(".fc-review")!;
+    let current: Element | null = null;
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => current });
+    const setFullscreen = (element: Element | null) => act(() => {
+      current = element;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    });
+    setFullscreen(fullscreen);
+    act(() => fullscreen.querySelector('[data-testid="version-menu"]')!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })));
+    await flush();
+    const menu = document.querySelector('[role="menu"]')!;
+    expect(menu).not.toBeNull();
+    expect(fullscreen.contains(menu)).toBe(true);
+    const older = [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.includes("v1"))!;
+    await act(async () => older.click());
+    await flush();
+    expect(host.querySelector("video")?.getAttribute("src")).toBe("fake://rev_video/v1.mp4");
+
+    setFullscreen(null);
+    await flush();
+    act(() => host.querySelector('[data-testid="version-menu"]')!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })));
+    await flush();
+    expect(document.querySelector('[role="menu"]')).not.toBeNull();
+    expect(fullscreen.querySelector('[role="menu"]')).toBeNull();
+  });
+
+
   it("render a video project from a fake data source", async () => {
     const fake = fakeSource(videoReview());
     await renderReview("rev_video", fake.source);
@@ -132,28 +276,6 @@ describe("review screens with a data source", () => {
     ]);
     expect(host.querySelector('[data-testid="send-to-agent"]')).not.toBeNull();
     expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it("say a missing project may be in another account on FrameJam Cloud, and on another computer locally", async () => {
-    const missing = () => ({ ...fakeSource(videoReview()).source, review: async () => Promise.reject(new Error("Project not found")) });
-    await renderReview("rev_gone", missing(), "owner");
-    expect(host.textContent).toContain("It may have been deleted, or it's in another account.");
-    act(() => root?.unmount());
-    await renderReview("rev_gone", missing());
-    expect(host.textContent).toContain("It may have been deleted, or the link is from another computer.");
-  });
-
-  it("show a guest's name next to the comments they wrote on a shared link", async () => {
-    const review = videoReview();
-    review.comments.push(comment({ id: "c2", kind: "general", time: 3, text: "Music is too loud", author: "Anna Lee", fromVersion: 1 }));
-    review.versions.push({ number: 2, videoPath: "/renders/teaser-2.mp4", createdAt: at });
-    review.comments[1]!.version = 2;
-    await renderReview("rev_video", fakeSource(review).source);
-
-    const card = host.querySelector('[data-testid="comment-card"]')!;
-    expect(card.querySelector(".who")?.textContent).toBe("Anna Lee");
-    expect(card.textContent).toContain("from v1");
-    expect(card.textContent).toContain("Music is too loud");
   });
 
   it("render a storyboard's panels from the data source's URLs", async () => {

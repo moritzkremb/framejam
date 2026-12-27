@@ -48,7 +48,7 @@
   "featuredStyles": [
     {
       "id": "pop-zine",
-      "note": "Cream paper with hot-pink, periwinkle and yellow fields, condensed Anton type, navy ink and a hot-pink highlighter. Put settings.theme into edit.json; the fonts ship in template/assets/fonts.",
+      "note": "Cream paper with hot-pink, periwinkle and yellow fields, condensed Anton type, navy ink and a hot-pink highlighter. Put settings.theme into edit.json; the fonts ship in template/fonts.",
       "settings": {
         "theme": {
           "base": "#efe6d2",
@@ -71,9 +71,9 @@
           "captionActive": "#ff6fae",
           "captionSize": 66,
           "font": "Anton",
-          "fontFile": "assets/fonts/anton.woff2",
+          "fontFile": "fonts/anton.woff2",
           "labelFont": "Share Tech Mono",
-          "labelFontFile": "assets/fonts/share-tech-mono.woff2",
+          "labelFontFile": "fonts/share-tech-mono.woff2",
           "glow": null,
           "rings": 0,
           "grid": 0,
@@ -84,7 +84,7 @@
     },
     {
       "id": "midnight-launch",
-      "note": "Near-black with slow purple, plum and blue glows, light Inter type, dark cards and one orange accent. Put settings.theme into edit.json; the fonts ship in template/assets/fonts.",
+      "note": "Near-black with slow purple, plum and blue glows, light Inter type, dark cards and one orange accent. Put settings.theme into edit.json; the fonts ship in template/fonts.",
       "settings": {
         "theme": {
           "base": "#0a0a0b",
@@ -107,9 +107,9 @@
           "captionActive": "#ff5b3a",
           "captionSize": 60,
           "font": "Inter",
-          "fontFile": "assets/fonts/inter.woff2",
+          "fontFile": "fonts/inter.woff2",
           "labelFont": "Inter",
-          "labelFontFile": "assets/fonts/inter.woff2",
+          "labelFontFile": "fonts/inter.woff2",
           "glow": null,
           "rings": 0,
           "grid": 0,
@@ -120,7 +120,7 @@
     },
     {
       "id": "mono-changelog",
-      "note": "Black on near-white with no colour and no grain, IBM Plex Sans and Mono, square-ish cards; the spoken caption word lights white on grey. Put settings.theme into edit.json; the fonts ship in template/assets/fonts.",
+      "note": "Black on near-white with no colour and no grain, IBM Plex Sans and Mono, square-ish cards; the spoken caption word lights white on grey. Put settings.theme into edit.json; the fonts ship in template/fonts.",
       "settings": {
         "theme": {
           "base": "#fafafa",
@@ -142,9 +142,9 @@
           "captionActive": "#ffffff",
           "captionSize": 58,
           "font": "IBM Plex Sans",
-          "fontFile": "assets/fonts/ibm-plex-sans.woff2",
+          "fontFile": "fonts/ibm-plex-sans.woff2",
           "labelFont": "IBM Plex Mono",
-          "labelFontFile": "assets/fonts/ibm-plex-mono.woff2",
+          "labelFontFile": "fonts/ibm-plex-mono.woff2",
           "glow": null,
           "rings": 0,
           "grid": 0,

@@ -1,22 +1,25 @@
 import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { FeedbackBatch, PickKind, Review, ReviewComment, ReviewVersion, VideoPick } from "../core/types.ts";
-import type { Transcript } from "../core/transcript.ts";
+import type { FeedbackBatch, PickKind, Review, ReviewComment, ReviewVersion, StoryboardPanel, VideoPick } from "../core/types.ts";
+import { isTranscriptError, parseTranscript, type Transcript } from "../core/transcript.ts";
 import { safeJoin } from "./files.ts";
 import { type CatalogConfig, type CatalogSnapshot, catalogConfig, readSnapshot } from "./catalog.ts";
 import { catalogDir, dataDir, setupInfo } from "./paths.ts";
 import { PlaybookLibrary } from "./playbooks.ts";
-import { type LoadedTranscript, loadTranscript, panelsKey, defaultTitle, resolveMedia, type ResolvedMedia } from "./media.ts";
 import { PresetLibrary } from "./presets.ts";
 import { VERSION } from "./version.ts";
 import {
   type AppState,
+  type CommentImageExt,
   isPickListening,
+  MAX_COMMENT_IMAGE_BYTES,
+  MAX_COMMENT_IMAGES,
   LISTEN_GRACE_MS,
   type MediaInput,
   type NewCommentInput,
   type OpenReviewInput,
+  type PanelInput,
   PICK_IDLE_MS,
   type PicksChoice,
   type Store,
@@ -67,6 +70,8 @@ function readJson<T>(file: string): T | undefined {
     throw err;
   }
 }
+
+const PANEL_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"]);
 
 /**
  * JSON-file store. Every call re-reads from disk so several FrameJam processes
@@ -186,14 +191,14 @@ export class JsonStore implements Store {
         const review = this.setTranscript(existing.id, latest.number, transcript.transcript, transcript.sourcePath);
         return { review, version: review.versions.at(-1)!, created: false };
       }
-      const review = this.addResolvedVersion(existing.id, media, input.note, transcript, input.notes);
+      const review = this.addResolvedVersion(existing.id, media, input.note, transcript);
       if (input.title && input.title !== review.title) {
         review.title = input.title;
         this.save(review);
       }
       return { review, version: review.versions.at(-1)!, created: false };
     }
-    const version: ReviewVersion = { number: 1, ...media, note: input.note, notes: input.notes?.trim() || undefined, createdAt: now() };
+    const version: ReviewVersion = { number: 1, ...media, note: input.note, createdAt: now() };
     const id = newId("rev");
     this.snapshotVideo(id, version);
     this.snapshotPanels(id, version);
@@ -230,17 +235,16 @@ export class JsonStore implements Store {
     } else {
       media = resolveMedia(input);
     }
-    return this.addResolvedVersion(reviewId, media, input.note, loadTranscript(input.transcriptPath, media), input.notes);
+    return this.addResolvedVersion(reviewId, media, input.note, loadTranscript(input.transcriptPath, media));
   }
 
-  private addResolvedVersion(reviewId: string, media: ResolvedMedia, note?: string, transcript?: LoadedTranscript, notes?: string): Review {
+  private addResolvedVersion(reviewId: string, media: ResolvedMedia, note?: string, transcript?: LoadedTranscript): Review {
     return this.update(reviewId, (review) => {
       const prev = review.versions.at(-1);
       const version: ReviewVersion = {
         number: (prev?.number ?? 0) + 1,
         ...media,
         note,
-        notes: notes?.trim() || undefined,
         createdAt: now(),
       };
       this.snapshotVideo(reviewId, version);
@@ -249,9 +253,7 @@ export class JsonStore implements Store {
       // Comments belong to the version they were written on. Unsent ones (the agent shipped a new
       // version before the user pressed Send) move forward so they aren't stranded on an old version.
       for (const c of review.comments) {
-        if (c.status !== "draft" || !prev || c.version !== prev.number) continue;
-        if (c.cloudId && c.fromVersion === undefined) c.fromVersion = c.version;
-        c.version = version.number;
+        if (c.status === "draft" && prev && c.version === prev.number) c.version = version.number;
       }
       review.versions.push(version);
     });
@@ -340,11 +342,6 @@ export class JsonStore implements Store {
     if (!text) throw new StoreError("Comment text is required");
     let comment!: ReviewComment;
     this.update(reviewId, (review) => {
-      const already = input.cloudId ? review.comments.find((c) => c.cloudId === input.cloudId) : undefined;
-      if (already) {
-        comment = already;
-        return;
-      }
       const latest = review.versions.at(-1)!;
       const version = input.version ?? latest.number;
       if (!review.versions.some((v) => v.number === version)) {
@@ -378,30 +375,49 @@ export class JsonStore implements Store {
         text,
         status: "draft",
         createdAt: now(),
-        author: input.author?.trim() || undefined,
-        cloudId: input.cloudId || undefined,
-        fromVersion: input.fromVersion !== undefined && input.fromVersion !== version ? input.fromVersion : undefined,
-        voice: input.voice ? { ...input.voice, points: input.voice.points.map((p) => ({ ...p, frame: undefined })) } : undefined,
       };
       review.comments.push(comment);
     });
     return comment;
   }
 
-  updateComment(reviewId: string, commentId: string, patch: { text?: string; thumbnail?: string }): ReviewComment {
+  updateComment(reviewId: string, commentId: string, patch: { text?: string; thumbnail?: string; images?: string[] }): ReviewComment {
     let updated!: ReviewComment;
+    let dropped: string[] = [];
     this.update(reviewId, (review) => {
       const c = review.comments.find((x) => x.id === commentId);
       if (!c) throw new StoreError(`Comment not found: ${commentId}`, 404);
+      if ((patch.text !== undefined || patch.images !== undefined) && c.status !== "draft") {
+        throw new StoreError("This comment was already sent and can't be edited");
+      }
       if (patch.text !== undefined) {
-        if (c.status !== "draft") throw new StoreError("This comment was already sent and can't be edited");
         if (!patch.text.trim()) throw new StoreError("Comment text is required");
         c.text = patch.text.trim();
+      }
+      if (patch.images !== undefined) {
+        if (patch.images.length > MAX_COMMENT_IMAGES) throw new StoreError(`A comment can have up to ${MAX_COMMENT_IMAGES} images`);
+        for (const file of patch.images) {
+          if (!file.startsWith(`${commentId}-`) || !this.thumbnailFile(reviewId, file)) throw new StoreError(`Unknown image: ${file}`);
+        }
+        dropped = (c.images ?? []).filter((f) => !patch.images!.includes(f));
+        c.images = patch.images.length ? [...patch.images] : undefined;
       }
       if (patch.thumbnail !== undefined) c.thumbnail = patch.thumbnail;
       updated = c;
     });
+    for (const file of dropped) fs.rmSync(path.join(this.thumbsDir(reviewId), file), { force: true });
     return updated;
+  }
+
+  saveCommentImage(reviewId: string, commentId: string, bytes: Uint8Array, ext: CommentImageExt): string {
+    const c = this.getReview(reviewId).comments.find((x) => x.id === commentId);
+    if (!c) throw new StoreError(`Comment not found: ${commentId}`, 404);
+    if (c.status !== "draft") throw new StoreError("This comment was already sent and can't be edited");
+    if (bytes.byteLength > MAX_COMMENT_IMAGE_BYTES) throw new StoreError("Images can be up to 10 MB");
+    const file = `${commentId}-${randomBytes(4).toString("hex")}.${ext}`;
+    fs.mkdirSync(this.thumbsDir(reviewId), { recursive: true });
+    fs.writeFileSync(path.join(this.thumbsDir(reviewId), file), bytes);
+    return file;
   }
 
   deleteComment(reviewId: string, commentId: string) {
@@ -411,27 +427,18 @@ export class JsonStore implements Store {
       if (c.status !== "draft") throw new StoreError("This comment was already sent and can't be deleted");
       review.comments = review.comments.filter((x) => x.id !== commentId);
     });
-    fs.rmSync(path.join(this.thumbsDir(reviewId), `${commentId}.jpg`), { force: true });
-    for (const file of fs.existsSync(this.thumbsDir(reviewId)) ? fs.readdirSync(this.thumbsDir(reviewId)) : []) {
-      if (file.startsWith(`${commentId}-p`)) fs.rmSync(path.join(this.thumbsDir(reviewId), file), { force: true });
+    const dir = this.thumbsDir(reviewId);
+    if (!fs.existsSync(dir)) return;
+    for (const file of fs.readdirSync(dir)) {
+      if (file === `${commentId}.jpg` || file.startsWith(`${commentId}-`)) fs.rmSync(path.join(dir, file), { force: true });
     }
   }
 
-  saveThumbnail(reviewId: string, commentId: string, jpeg: Uint8Array, point?: number): string {
-    const file = point === undefined ? `${commentId}.jpg` : `${commentId}-p${point}.jpg`;
-    if (point !== undefined) {
-      const c = this.getReview(reviewId).comments.find((x) => x.id === commentId);
-      if (!c) throw new StoreError(`Comment not found: ${commentId}`, 404);
-      if (!c.voice?.points[point]) throw new StoreError(`Comment ${commentId} has no pointing phrase ${point}`);
-    }
+  saveThumbnail(reviewId: string, commentId: string, jpeg: Uint8Array): string {
+    const file = `${commentId}.jpg`;
     fs.mkdirSync(this.thumbsDir(reviewId), { recursive: true });
     fs.writeFileSync(path.join(this.thumbsDir(reviewId), file), jpeg);
-    if (point === undefined) this.updateComment(reviewId, commentId, { thumbnail: file });
-    else {
-      this.update(reviewId, (review) => {
-        review.comments.find((x) => x.id === commentId)!.voice!.points[point]!.frame = file;
-      });
-    }
+    this.updateComment(reviewId, commentId, { thumbnail: file });
     return file;
   }
 
@@ -680,11 +687,6 @@ export class JsonStore implements Store {
     writeJsonAtomic(this.pickFile(pick.id), pick);
   }
 
-  /** Local projects keep no source files: that's a FrameJam Cloud feature. */
-  sourceFor(_reviewId: string, _version: number): undefined {
-    return undefined;
-  }
-
   /** Remembers the playbook and style picked for a project, so later versions and new chats keep them. */
   setReviewPicks(reviewId: string, picks: PicksChoice): Review {
     const review = this.getReview(reviewId);
@@ -693,6 +695,70 @@ export class JsonStore implements Store {
     this.save(review);
     return review;
   }
+}
+
+type ResolvedMedia = Pick<ReviewVersion, "videoPath" | "panels" | "panelsDir">;
+type LoadedTranscript = { transcript: Transcript; sourcePath: string };
+
+function loadTranscript(transcriptPath: string | undefined, media: ResolvedMedia): LoadedTranscript | undefined {
+  if (!transcriptPath) return undefined;
+  if (media.panels?.length) throw new StoreError("Transcripts are for videos, not storyboards");
+  const file = path.resolve(transcriptPath);
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new StoreError(`transcriptPath does not exist: ${file}`);
+  try {
+    return { transcript: parseTranscript(fs.readFileSync(file, "utf8"), file), sourcePath: file };
+  } catch (err) {
+    if (isTranscriptError(err)) throw new StoreError(`${err.message}: ${file}`);
+    throw err;
+  }
+}
+
+function resolveMedia(input: MediaInput): ResolvedMedia {
+  if (input.panels?.length || input.panelsDir) {
+    if (input.videoPath) throw new StoreError("A storyboard version takes panels (or panelsDir), not a video");
+    return resolvePanels(input.panels, input.panelsDir);
+  }
+  if (!input.videoPath) {
+    throw new StoreError("Provide videoPath (the rendered video, from any tool) or panels/panelsDir (a storyboard)");
+  }
+  const p = path.resolve(input.videoPath);
+  if (!fs.existsSync(p) || !fs.statSync(p).isFile()) throw new StoreError(`videoPath does not exist: ${p}`);
+  return { videoPath: p };
+}
+
+/** Panels in the given order, or every image in panelsDir sorted by file name (01.png, 02.png, … 10.png). */
+function resolvePanels(panels: PanelInput[] | undefined, panelsDir: string | undefined): ResolvedMedia {
+  const dir = panelsDir ? path.resolve(panelsDir) : undefined;
+  if (dir && (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory())) throw new StoreError(`panelsDir is not a folder: ${dir}`);
+  const entries: { path: string; title?: string; caption?: string }[] = panels?.length
+    ? panels.map((p) => (typeof p === "string" ? { path: p } : p))
+    : fs
+        .readdirSync(dir!)
+        .filter((f) => PANEL_EXTENSIONS.has(path.extname(f).toLowerCase()) && !f.startsWith("."))
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+        .map((f) => ({ path: f }));
+  if (!entries.length) throw new StoreError(`No panel images (png, jpg, webp, gif, svg) in ${dir}`);
+  const resolved: StoryboardPanel[] = entries.map((e) => {
+    const file = path.isAbsolute(e.path) ? e.path : path.resolve(dir ?? process.cwd(), e.path);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new StoreError(`Panel image does not exist: ${file}`);
+    if (!PANEL_EXTENSIONS.has(path.extname(file).toLowerCase())) throw new StoreError(`Panel isn't an image (png, jpg, webp, gif, svg): ${file}`);
+    return {
+      image: "",
+      sourcePath: file,
+      sourceMtime: Math.round(fs.statSync(file).mtimeMs),
+      title: e.title?.trim() || undefined,
+      caption: e.caption?.trim() || undefined,
+    };
+  });
+  return { panels: resolved, panelsDir: dir };
+}
+
+function panelsKey(panels: StoryboardPanel[] | undefined) {
+  return JSON.stringify((panels ?? []).map((p) => [p.sourcePath, p.sourceMtime, p.title, p.caption]));
+}
+
+function defaultTitle(media: ResolvedMedia) {
+  return path.basename(media.panelsDir ?? media.videoPath ?? (media.panels ? "Untitled storyboard" : "Untitled video"));
 }
 
 function round(n: number) {

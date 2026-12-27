@@ -22,6 +22,28 @@ afterEach(() => {
 const json = (body: unknown) => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 describe("REST API used by the review UI", () => {
+  it("takes pasted images with a comment and lets an edit keep, add or drop them", async () => {
+    const { review } = fx.store.openReview({ title: "Teaser", videoPath: fx.video });
+    const png = `data:image/png;base64,${Buffer.from("png-1").toString("base64")}`;
+    const res = await app.request(`/api/reviews/${review.id}/comments`, json({ time: 1, text: "Like this", images: [png] }));
+    expect(res.status).toBe(201);
+    const comment = await res.json();
+    expect(comment.images).toEqual([expect.stringMatching(new RegExp(`^${comment.id}-\\w+\\.png$`))]);
+    const image = await app.request(`/api/reviews/${review.id}/thumbs/${comment.images[0]}`);
+    expect(image.headers.get("content-type")).toBe("image/png");
+
+    const gif = `data:image/gif;base64,${Buffer.from("gif").toString("base64")}`;
+    const patch = (body: unknown) => app.request(`/api/reviews/${review.id}/comments/${comment.id}`, { ...json(body), method: "PATCH" });
+    const edited = await (await patch({ images: [comment.images[0], gif] })).json();
+    expect(edited.images).toHaveLength(2);
+    expect(edited.images[1]).toMatch(/\.gif$/);
+    expect((await (await patch({ images: [edited.images[1]] })).json()).images).toEqual([edited.images[1]]);
+
+    const bad = await app.request(`/api/reviews/${review.id}/comments`, json({ time: 2, text: "Nope", images: ["data:text/html;base64,PGI+"] }));
+    expect(bad.status).toBe(400);
+    expect(fx.store.getReview(review.id).comments.map((c) => c.text)).toEqual(["Like this"]);
+  });
+
   it("adds comments (with captured thumbnails), sends them, and renders the prompt", async () => {
     const { review } = fx.store.openReview({ title: "Teaser", videoPath: fx.video });
     const tinyJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString("base64");

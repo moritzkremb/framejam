@@ -64,7 +64,7 @@ or a quick crop with ffmpeg). `y` is the image row shown at the card's top; the 
 
 | Field | Default | What |
 | --- | --- | --- |
-| `font`, `fontFile` | Inter, `assets/fonts/inter.woff2` | captions and all card text |
+| `font`, `fontFile` | Inter, `fonts/inter.woff2` | captions and all card text |
 | `monoFont`, `monoFontFile` | Geist Mono | the terminal |
 | `ink`, `paper` | `#1D1D1F`, `#FFFFFF` | text and page colour inside cards |
 | `mark` | `rgba(255,196,40,0.55)` | highlighter |

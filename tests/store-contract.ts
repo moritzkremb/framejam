@@ -167,20 +167,25 @@ export function storeContract(name: string, create: (dataDir: string) => Store |
         expect((await thrown(() => store.deleteComment(id, pin.id))).status).toBe(404);
       });
 
-      it("keeps a spoken comment's pointing phrases, each with its own frame image", async () => {
+      it("keeps images pasted into a draft, drops removed ones, and deletes them with the comment", async () => {
         const id = await open();
-        const c = await store.addComment(id, {
-          time: 1,
-          text: "This is too small",
-          voice: { status: "transcribed", duration: 3, points: [{ phrase: "This", at: 0.4, time: 1 }, { phrase: "here", at: 2, time: 2 }] },
-        });
-        expect(c.voice?.points.map((p) => p.phrase)).toEqual(["This", "here"]);
-        const file = await store.saveThumbnail(id, c.id, Buffer.from("second"), 1);
-        expect((await store.getReview(id)).comments[0]!.voice!.points.map((p) => p.frame)).toEqual([undefined, file]);
-        expect((await store.readThumbnail(id, file))?.toString()).toBe("second");
-        await thrown(() => store.saveThumbnail(id, c.id, Buffer.from("x"), 5));
+        const c = await store.addComment(id, { time: 1, text: "Like this" });
+        const a = await store.saveCommentImage(id, c.id, Buffer.from("png-a"), "png");
+        const b = await store.saveCommentImage(id, c.id, Buffer.from("jpg-b"), "jpg");
+        expect(a).toMatch(/\.png$/);
+        expect((await store.updateComment(id, c.id, { images: [a, b] })).images).toEqual([a, b]);
+        expect((await store.readThumbnail(id, b))?.toString()).toBe("jpg-b");
+
+        expect((await store.updateComment(id, c.id, { images: [b] })).images).toEqual([b]);
+        expect(await store.thumbnailFile(id, a)).toBeUndefined();
+        await thrown(() => store.updateComment(id, c.id, { images: ["other.png"] }));
+
         await store.deleteComment(id, c.id);
-        expect(await store.thumbnailFile(id, file)).toBeUndefined();
+        expect(await store.thumbnailFile(id, b)).toBeUndefined();
+
+        const sent = await store.addComment(id, { time: 2, text: "Sent" });
+        await store.submit(id);
+        expect((await thrown(() => store.saveCommentImage(id, sent.id, Buffer.from("x"), "png"))).message).toMatch(/already sent/);
       });
 
       it("locks a version on submit and delivers the batch once", async () => {
@@ -214,24 +219,6 @@ export function storeContract(name: string, create: (dataDir: string) => Store |
         const c = await store.addComment(id, { time: 1, text: "Typed, not sent" });
         await store.addVersion(id, { videoPath: writeVideo("v2.mp4", "two") });
         expect((await store.getReview(id)).comments.find((x) => x.id === c.id)?.version).toBe(2);
-      });
-
-      it("adds a guest's comment once, with who wrote it and the version they saw", async () => {
-        const id = await open();
-        const guest = { time: 2, x: 0.3, y: 0.4, text: "Logo is small", author: "  Anna ", cloudId: "cmt_1" };
-        const first = await store.addComment(id, guest);
-        expect(first).toMatchObject({ author: "Anna", cloudId: "cmt_1", status: "draft", version: 1 });
-        expect(first.fromVersion).toBeUndefined();
-        const again = await store.addComment(id, guest);
-        expect(again.id).toBe(first.id);
-        expect((await store.getReview(id)).comments).toHaveLength(1);
-
-        await store.addVersion(id, { videoPath: writeVideo("v2.mp4", "two") });
-        expect((await store.getReview(id)).comments[0]).toMatchObject({ version: 2, fromVersion: 1 });
-        const late = await store.addComment(id, { time: 1, text: "On v1", author: "Anna", cloudId: "cmt_2", fromVersion: 1 });
-        expect(late).toMatchObject({ version: 2, fromVersion: 1 });
-        const same = await store.addComment(id, { time: 1, text: "On v2", author: "Anna", cloudId: "cmt_3", fromVersion: 2 });
-        expect(same.fromVersion).toBeUndefined();
       });
 
       it("reopens a round: withdrawn before delivery, retracted and replaced after", async () => {

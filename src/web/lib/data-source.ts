@@ -1,4 +1,4 @@
-import { api, panelUrl, videoUrl, type Review, type ReviewComment, type ShareInfo, type Transcript, type TranscriptionStatus } from "@/lib/api";
+import { api, panelUrl, thumbUrl, videoUrl, type Review, type ReviewComment, type Transcript, type TranscriptionStatus } from "@/lib/api";
 
 export type NewComment = Partial<ReviewComment> & { text: string; time: number; thumbnailDataUrl?: string };
 
@@ -7,8 +7,10 @@ export interface ReviewDataSource {
   review(id: string): Promise<Review>;
   /** Calls `onChange` whenever the review changes elsewhere; returns the unsubscribe. */
   subscribe(id: string, onChange: () => void): () => void;
+  /** `images` are data URLs of images pasted into the comment. */
   addComment(id: string, body: NewComment): Promise<ReviewComment>;
-  updateComment(id: string, commentId: string, body: { text: string }): Promise<unknown>;
+  /** `images` is the comment's full list: file names it keeps, data URLs for new ones. */
+  updateComment(id: string, commentId: string, body: { text?: string; images?: string[] }): Promise<unknown>;
   deleteComment(id: string, commentId: string): Promise<unknown>;
   submit(id: string): Promise<{ batch: { id: string; commentIds: string[] }; agentListening: boolean }>;
   reopen(id: string): Promise<{ wasDelivered: boolean; review: Review }>;
@@ -21,25 +23,10 @@ export interface ReviewDataSource {
   prompt(id: string, version?: number): Promise<string>;
   /** Saves the video when the browser can't: `chosen` is false when it went to Downloads without asking. */
   downloadVideo(id: string, version: number): Promise<{ path: string; chosen: boolean } | { cancelled: true }>;
-  /** A short-lived download of a version's source zip. Optional: only cloud projects have source files. */
-  sourceDownload?(id: string, version: number): Promise<{ url: string; filename: string; bytes: number }>;
-  /** The project's share link and its settings. Optional: only the local server has one to show the creator. */
-  share?(id: string): Promise<ShareInfo>;
-  /**
-   * `expiresAt` (ms since the epoch, or null for no expiry) and un-revoking are only offered where the source takes them
-   * (`shareSettings`). `reopen` clears a guest's approval so the link takes comments again.
-   */
-  setShare?(id: string, change: { allowDownload?: boolean; revoked?: boolean; expiresAt?: number | null; showNotes?: boolean; reopen?: boolean }): Promise<ShareInfo>;
-  /** The creator page: put a version (the latest by default) on the project's link, creating the link the first time. */
-  publishShare?(id: string, version?: number): Promise<ShareInfo>;
-  /** The creator page can set link expiry and turn a turned-off link back on. */
-  shareSettings?: boolean;
-  /** Two versions side by side. Offered where every version's video is on hand. */
-  compare?: boolean;
-  /** A still of the version while its video is still uploading. */
-  poster?(id: string, version: number): string | undefined;
   videoUrl(id: string, version: number): string;
   panelUrl(id: string, version: number, panel: number): string;
+  /** An image pasted into a comment, by its file name. */
+  imageUrl(id: string, file: string): string;
 }
 
 /** The local FrameJam server. */
@@ -60,9 +47,7 @@ export const localDataSource: ReviewDataSource = {
   transcribe: api.transcribe,
   prompt: api.prompt,
   downloadVideo: api.downloadVideo,
-  sourceDownload: api.sourceDownload,
-  share: api.share,
-  setShare: api.setShare,
   videoUrl,
   panelUrl,
+  imageUrl: thumbUrl,
 };
